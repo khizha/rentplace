@@ -66,6 +66,7 @@ class Listing(TimeStampModel, SoftDeleteModel):
         settings.AUTH_USER_MODEL,
         verbose_name=_('Owner'),
         on_delete=models.PROTECT,
+        related_name='listings',
     )
 
     max_guests = models.PositiveSmallIntegerField(
