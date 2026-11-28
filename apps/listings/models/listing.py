@@ -92,16 +92,16 @@ class Listing(TimeStampModel, SoftDeleteModel):
                 name='listing_price_gt_0',
             ),
             models.CheckConstraint(
-                condition=models.Q(rooms__gte=1),
-                name='listing_rooms_gte_1',
+                condition=models.Q(rooms__gt=0),
+                name='listing_rooms_gt_0',
             ),
             models.CheckConstraint(
-                condition=models.Q(bathrooms__gte=1),
-                name='listing_bathrooms_gte_1',
+                condition=models.Q(bathrooms__gt=0),
+                name='listing_bathrooms_gt_0',
             ),
             models.CheckConstraint(
-                condition=models.Q(max_guests__gte=1),
-                name='listing_max_guests_gte_1',
+                condition=models.Q(max_guests__gt=0),
+                name='listing_max_guests_gt_0',
             ),
             models.CheckConstraint(
                 condition=models.Q(
