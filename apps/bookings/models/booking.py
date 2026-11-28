@@ -92,9 +92,6 @@ class Booking(TimeStampModel):
         if self.start_date and self.start_date < today:
             errors['start_date'] = _('Start date cannot be in the past.')
 
-        if self.end_date and self.end_date < today:
-            errors['end_date'] = _('End date cannot be in the past.')
-
         if self.start_date and self.end_date and self.end_date <= self.start_date:
             errors['end_date'] = _('End date must be after start date.')
 
