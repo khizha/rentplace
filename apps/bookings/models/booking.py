@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -28,6 +29,7 @@ class Booking(TimeStampModel):
         verbose_name=_('Price per night'),
         max_digits=10,
         decimal_places=2,
+        validators=[MinValueValidator(0.01)],
     )
 
     status = models.CharField(
@@ -70,6 +72,10 @@ class Booking(TimeStampModel):
                 condition=models.Q(status__in=BookingStatus.values),
                 name='booking_status_valid',
             ),
+            models.CheckConstraint(
+                condition=models.Q(price_per_night__gt=0),
+                name='booking_price_per_night_gt_0',
+            ),
         ]
 
     def clean(self):
@@ -79,15 +85,18 @@ class Booking(TimeStampModel):
 
         if self.listing_id and self.renter_id:
             if self.listing.owner_id == self.renter_id:
-                errors['renter'] = 'You cannot book your own listing.'
+                errors['renter'] = _('You cannot book your own listing.')
 
         today = timezone.localdate()
 
         if self.start_date and self.start_date < today:
-            errors['start_date'] = 'Start date cannot be in the past.'
+            errors['start_date'] = _('Start date cannot be in the past.')
 
         if self.end_date and self.end_date < today:
-            errors['end_date'] = 'End date cannot be in the past.'
+            errors['end_date'] = _('End date cannot be in the past.')
+
+        if self.start_date and self.end_date and self.end_date <= self.start_date:
+            errors['end_date'] = _('End date must be after start date.')
 
         if errors:
             raise ValidationError(errors)
