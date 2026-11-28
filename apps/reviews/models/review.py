@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from apps.base.models import TimeStampModel
 from apps.bookings.models import Booking
@@ -7,24 +8,24 @@ from apps.bookings.models import Booking
 class Review(TimeStampModel):
     booking = models.OneToOneField(
         Booking,
-        verbose_name='Booking',
+        verbose_name=_('Booking'),
         on_delete=models.PROTECT,
         related_name='review',
     )
 
     rating = models.PositiveSmallIntegerField(
-        verbose_name='Rating',
+        verbose_name=_('Rating'),
     )
 
     comment = models.TextField(
-        verbose_name='Comment',
+        verbose_name=_('Comment'),
         blank=True,
     )
 
     class Meta:
         db_table = 'reviews'
-        verbose_name = 'Review'
-        verbose_name_plural = 'Reviews'
+        verbose_name = _('Review')
+        verbose_name_plural = _('Reviews')
         ordering = ['-created_at']
         constraints = [
             models.CheckConstraint(

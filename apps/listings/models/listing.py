@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from apps.base.models import SoftDeleteModel, TimeStampModel
 from apps.listings.choices.estate_type import EstateType
@@ -7,64 +8,64 @@ from apps.listings.choices.estate_type import EstateType
 
 class Listing(TimeStampModel, SoftDeleteModel):
     title = models.CharField(
-        verbose_name='Title',
+        verbose_name=_('Title'),
         max_length=255,
     )
 
     description = models.TextField(
-        verbose_name='Description',
+        verbose_name=_('Description'),
     )
 
     street = models.ForeignKey(
         'listings.Street',
-        verbose_name='Street',
+        verbose_name=_('Street'),
         on_delete=models.PROTECT,
         related_name='listings',
     )
 
     house_number = models.CharField(
-        verbose_name='House number',
+        verbose_name=_('House number'),
         max_length=20,
         blank=True,
     )
 
     price = models.DecimalField(
-        verbose_name='Price per night',
+        verbose_name=_('Price per night'),
         max_digits=10,
         decimal_places=2,
     )
 
     rooms = models.PositiveSmallIntegerField(
-        verbose_name='Number of rooms',
+        verbose_name=_('Number of rooms'),
     )
 
     beds = models.PositiveSmallIntegerField(
-        verbose_name='Number of beds',
+        verbose_name=_('Number of beds'),
     )
 
     bathrooms = models.PositiveSmallIntegerField(
-        verbose_name='Number of bathrooms',
+        verbose_name=_('Number of bathrooms'),
     )
 
     estate_type = models.CharField(
-        verbose_name='Estate type',
+        verbose_name=_('Estate type'),
         max_length=20,
         choices=EstateType.choices,
     )
 
     is_active = models.BooleanField(
-        verbose_name='Is active',
+        verbose_name=_('Is active'),
         default=True,
     )
 
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        verbose_name='Owner',
+        verbose_name=_('Owner'),
         on_delete=models.PROTECT,
     )
 
     max_guests = models.PositiveSmallIntegerField(
-        verbose_name='Maximum number of guests',
+        verbose_name=_('Maximum number of guests'),
     )
 
     def __str__(self):
@@ -76,8 +77,8 @@ class Listing(TimeStampModel, SoftDeleteModel):
 
     class Meta:
         db_table = 'listings'
-        verbose_name = 'Listing'
-        verbose_name_plural = 'Listings'
+        verbose_name = _('Listing')
+        verbose_name_plural = _('Listings')
         default_related_name = 'listings'
         constraints = [
             models.CheckConstraint(

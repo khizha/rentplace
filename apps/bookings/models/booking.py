@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from apps.base.models import TimeStampModel
 from apps.bookings.choices.booking_status import BookingStatus
@@ -10,55 +11,55 @@ from apps.listings.models import Listing
 
 class Booking(TimeStampModel):
     start_date = models.DateField(
-        verbose_name='Start date',
+        verbose_name=_('Start date'),
     )
 
     end_date = models.DateField(
-        verbose_name='End date',
+        verbose_name=_('End date'),
     )
 
     cancelled_at = models.DateTimeField(
-        verbose_name='Cancelled at',
+        verbose_name=_('Cancelled at'),
         null=True,
         blank=True,
     )
 
     price_per_night = models.DecimalField(
-        verbose_name='Price per night',
+        verbose_name=_('Price per night'),
         max_digits=10,
         decimal_places=2,
     )
 
     status = models.CharField(
-        verbose_name='Booking status',
+        verbose_name=_('Booking status'),
         max_length=20,
         choices=BookingStatus.choices,
         default=BookingStatus.PENDING,
     )
 
     rejection_reason = models.TextField(
-        verbose_name='Rejection reason',
+        verbose_name=_('Rejection reason'),
         blank=True,
     )
 
     listing = models.ForeignKey(
         Listing,
-        verbose_name='Listing',
+        verbose_name=_('Listing'),
         on_delete=models.PROTECT,
         related_name='bookings',
     )
 
     renter = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        verbose_name='Renter',
+        verbose_name=_('Renter'),
         on_delete=models.PROTECT,
         related_name='bookings',
     )
 
     class Meta:
         db_table = 'bookings'
-        verbose_name = 'Booking'
-        verbose_name_plural = 'Bookings'
+        verbose_name = _('Booking')
+        verbose_name_plural = _('Bookings')
         ordering = ['-created_at']
         constraints = [
             models.CheckConstraint(

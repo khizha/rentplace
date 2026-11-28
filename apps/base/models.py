@@ -1,14 +1,14 @@
 from django.db import models
 from django.utils import timezone
-
+from django.utils.translation import gettext_lazy as _
 
 class TimeStampModel(models.Model):
     created_at = models.DateTimeField(
-        verbose_name='Created at',
+        verbose_name=_('Created at'),
         auto_now_add=True,
     )
     updated_at = models.DateTimeField(
-        verbose_name='Updated at',
+        verbose_name=_('Updated at'),
         auto_now=True,
     )
 

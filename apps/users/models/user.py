@@ -1,13 +1,14 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils.translation import gettext_lazy as _
 
 from apps.base.models import TimeStampModel
 
 
 class User(AbstractUser, TimeStampModel):
     email = models.EmailField(
-        verbose_name='Email address',
+        verbose_name=_('Email address'),
         unique=True,
     )
 
@@ -16,8 +17,8 @@ class User(AbstractUser, TimeStampModel):
 
     class Meta(AbstractUser.Meta):
         db_table = 'users'
-        verbose_name = 'User'
-        verbose_name_plural = 'Users'
+        verbose_name = _('User')
+        verbose_name_plural = _('Users')
 
         constraints = [
             models.UniqueConstraint(

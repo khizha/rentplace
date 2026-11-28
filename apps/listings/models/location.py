@@ -1,9 +1,10 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class City(models.Model):  # City - unique
     name = models.CharField(
-        verbose_name='City',
+        verbose_name=_('City'),
         max_length=100,
         unique=True,
     )
@@ -13,20 +14,20 @@ class City(models.Model):  # City - unique
 
     class Meta:
         db_table = 'cities'
-        verbose_name = 'City'
-        verbose_name_plural = 'Cities'
+        verbose_name = _('City')
+        verbose_name_plural = _('Cities')
 
 
 class District(models.Model):
     # A district is associated with a city. The name of a district may appear in different cities.
     city = models.ForeignKey(
         City,
-        verbose_name='City',
+        verbose_name=_('City'),
         on_delete=models.CASCADE,
         related_name='districts',
     )
     name = models.CharField(
-        verbose_name='District',
+        verbose_name=_('District'),
         max_length=100,
     )
 
@@ -35,8 +36,8 @@ class District(models.Model):
 
     class Meta:
         db_table = 'districts'
-        verbose_name = 'District'
-        verbose_name_plural = 'Districts'
+        verbose_name = _('District')
+        verbose_name_plural = _('Districts')
         constraints = [
             models.UniqueConstraint(
                 fields=['city', 'name'],
@@ -49,12 +50,12 @@ class Street(models.Model):
     # A street is associated with a district. A street may appear in different districts.
     district = models.ForeignKey(
         District,
-        verbose_name='District',
+        verbose_name=_('District'),
         on_delete=models.CASCADE,
         related_name='streets',
     )
     name = models.CharField(
-        verbose_name='Street',
+        verbose_name=_('Street'),
         max_length=255,
     )
 
@@ -63,8 +64,8 @@ class Street(models.Model):
 
     class Meta:
         db_table = 'streets'
-        verbose_name = 'Street'
-        verbose_name_plural = 'Streets'
+        verbose_name = _('Street')
+        verbose_name_plural = _('Streets')
         constraints = [
             models.UniqueConstraint(
                 fields=['district', 'name'],
