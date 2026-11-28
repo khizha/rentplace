@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils.translation import gettext_lazy as _
 
 from apps.base.models import TimeStampModel
@@ -15,6 +16,10 @@ class Review(TimeStampModel):
 
     rating = models.PositiveSmallIntegerField(
         verbose_name=_('Rating'),
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(5),
+        ],
     )
 
     comment = models.TextField(
