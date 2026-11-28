@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -33,10 +34,12 @@ class Listing(TimeStampModel, SoftDeleteModel):
         verbose_name=_('Price per night'),
         max_digits=10,
         decimal_places=2,
+        validators=[MinValueValidator(0.01)],
     )
 
     rooms = models.PositiveSmallIntegerField(
         verbose_name=_('Number of rooms'),
+        validators=[MinValueValidator(1)],
     )
 
     beds = models.PositiveSmallIntegerField(
@@ -45,6 +48,7 @@ class Listing(TimeStampModel, SoftDeleteModel):
 
     bathrooms = models.PositiveSmallIntegerField(
         verbose_name=_('Number of bathrooms'),
+        validators=[MinValueValidator(1)],
     )
 
     estate_type = models.CharField(
@@ -66,6 +70,7 @@ class Listing(TimeStampModel, SoftDeleteModel):
 
     max_guests = models.PositiveSmallIntegerField(
         verbose_name=_('Maximum number of guests'),
+        validators=[MinValueValidator(1)],
     )
 
     def __str__(self):
