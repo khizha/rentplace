@@ -95,6 +95,18 @@ class Booking(TimeStampModel):
         if self.start_date and self.end_date and self.end_date <= self.start_date:
             errors['end_date'] = _('End date must be after start date.')
 
+        if self.rejection_reason and self.status != BookingStatus.REJECTED:
+            errors['rejection_reason'] = _('Rejection reason can only be provided for rejected bookings.')
+
+        if self.status == BookingStatus.REJECTED and not self.rejection_reason:
+            errors['rejection_reason'] = _('Rejection reason is required for rejected bookings.')
+
+        if self.cancelled_at and self.status != BookingStatus.CANCELLED:
+            errors['cancelled_at'] = _('Cancellation date can only be provided for cancelled bookings.')
+
+        if self.status == BookingStatus.CANCELLED and not self.cancelled_at:
+            errors['cancelled_at'] = _('Cancellation date is required for cancelled bookings.')
+
         if errors:
             raise ValidationError(errors)
 
