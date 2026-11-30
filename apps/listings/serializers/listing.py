@@ -44,6 +44,7 @@ class ListingCreateSerializer(serializers.ModelSerializer):
 
         return listing
 
+
 class ListingUpdateSerializer(serializers.ModelSerializer):
     """Validates data for updating a listing."""
 
@@ -80,6 +81,7 @@ class ListingUpdateSerializer(serializers.ModelSerializer):
             )
 
         return instance
+
 
 class ListingDetailSerializer(serializers.ModelSerializer):
     """Serializes detailed listing information."""
@@ -119,3 +121,24 @@ class ListingStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = Listing
         fields = ('is_active',)
+
+
+class ListingListSerializer(serializers.ModelSerializer):
+    """Serializes compact listing information."""
+
+    location = serializers.StringRelatedField(source='street')
+    property_type = serializers.CharField(source='estate_type', read_only=True)
+
+    class Meta:
+        model = Listing
+        fields = (
+            'id',
+            'title',
+            'location',
+            'price',
+            'rooms',
+            'property_type',
+            'is_active',
+            'created_at',
+        )
+        
