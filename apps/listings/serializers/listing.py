@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.listings.models import Listing, Street
+from apps.listings.models import Features, Listing, Street
 from apps.listings.serializers.features import FeaturesSerializer
 
 
@@ -14,6 +14,8 @@ class ListingCreateSerializer(serializers.ModelSerializer):
     owner = serializers.HiddenField(
         default=serializers.CurrentUserDefault(),
     )
+
+    features = FeaturesSerializer(required=False)
 
     class Meta:
         model = Listing
@@ -29,7 +31,16 @@ class ListingCreateSerializer(serializers.ModelSerializer):
             'estate_type',
             'max_guests',
             'owner',
+            'features',
         )
+
+    def create(self, validated_data):
+        features_data = validated_data.pop('features')
+
+        listing = Listing.objects.create(**validated_data)
+        Features.objects.create(listing=listing, **features_data)
+
+        return listing
 
 class ListingUpdateSerializer(serializers.ModelSerializer):
     """Validates data for updating a listing."""
