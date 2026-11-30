@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.listings.models import Listing, Street
+from apps.listings.serializers.features import FeaturesSerializer
 
 
 class ListingCreateSerializer(serializers.ModelSerializer):
@@ -51,3 +52,32 @@ class ListingUpdateSerializer(serializers.ModelSerializer):
             'estate_type',
             'max_guests',
         )
+
+class ListingDetailSerializer(serializers.ModelSerializer):
+    """Serializes detailed listing information."""
+
+    street = serializers.StringRelatedField()
+    owner = serializers.StringRelatedField()
+    features = FeaturesSerializer(read_only=True)
+
+    class Meta:
+        model = Listing
+        fields = (
+            'id',
+            'title',
+            'description',
+            'street',
+            'house_number',
+            'price',
+            'rooms',
+            'beds',
+            'bathrooms',
+            'estate_type',
+            'is_active',
+            'owner',
+            'max_guests',
+            'created_at',
+            'updated_at',
+            'features',
+        )
+        read_only_fields = fields
