@@ -35,10 +35,12 @@ class ListingCreateSerializer(serializers.ModelSerializer):
         )
 
     def create(self, validated_data):
-        features_data = validated_data.pop('features')
+        features_data = validated_data.pop('features', None)
 
         listing = Listing.objects.create(**validated_data)
-        Features.objects.create(listing=listing, **features_data)
+
+        if features_data is not None:
+            Features.objects.create(listing=listing, **features_data)
 
         return listing
 
@@ -48,6 +50,7 @@ class ListingUpdateSerializer(serializers.ModelSerializer):
     street = serializers.PrimaryKeyRelatedField(
         queryset=Street.objects.all(),
     )
+    features = FeaturesSerializer(required=False)
 
     class Meta:
         model = Listing
@@ -62,14 +65,28 @@ class ListingUpdateSerializer(serializers.ModelSerializer):
             'bathrooms',
             'estate_type',
             'max_guests',
+            'features',
         )
+
+    def update(self, instance, validated_data):
+        features_data = validated_data.pop('features', None)
+
+        instance = super().update(instance, validated_data)
+
+        if features_data is not None:
+            Features.objects.update_or_create(
+                listing=instance,
+                defaults=features_data,
+            )
+
+        return instance
 
 class ListingDetailSerializer(serializers.ModelSerializer):
     """Serializes detailed listing information."""
 
     street = serializers.StringRelatedField()
     owner = serializers.StringRelatedField()
-    features = FeaturesSerializer(read_only=True)
+    features = FeaturesSerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = Listing
