@@ -30,7 +30,7 @@ class Listing(TimeStampModel, SoftDeleteModel):
         blank=True,
     )
 
-    price = models.DecimalField(
+    price_per_night = models.DecimalField(
         verbose_name=_('Price per night'),
         max_digits=10,
         decimal_places=2,
@@ -88,8 +88,8 @@ class Listing(TimeStampModel, SoftDeleteModel):
         default_related_name = 'listings'
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(price__gt=0),
-                name='listing_price_gt_0',
+                condition=models.Q(price_per_night__gt=0),
+                name='listing_price_per_night_gt_0',
             ),
             models.CheckConstraint(
                 condition=models.Q(rooms__gt=0),
