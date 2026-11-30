@@ -109,3 +109,13 @@ class ListingDetailSerializer(serializers.ModelSerializer):
             'features',
         )
         read_only_fields = fields
+
+
+class ListingStatusSerializer(serializers.ModelSerializer):
+    """Validates listing availability status."""
+
+    is_active = serializers.BooleanField()
+
+    class Meta:
+        model = Listing
+        fields = ('is_active',)
