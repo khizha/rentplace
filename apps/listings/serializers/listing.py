@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.listings.models import Features, Listing, Street
+from apps.listings.models import Features, Listing
 from apps.listings.serializers.features import FeaturesSerializer
 
 
@@ -53,7 +53,7 @@ class ListingUpdateSerializer(serializers.ModelSerializer):
             'description',
             'street',
             'house_number',
-            'price',
+            'price_per_night',
             'rooms',
             'beds',
             'bathrooms',
@@ -61,6 +61,15 @@ class ListingUpdateSerializer(serializers.ModelSerializer):
             'max_guests',
             'features',
         )
+
+    def get_fields(self):
+        """Enable partial validation of the nested FeaturesSerializer when PATCH is used to update a listing."""
+        fields = super().get_fields()
+
+        if self.partial:
+            fields['features'].partial = True
+
+        return fields
 
     def update(self, instance, validated_data):
         features_data = validated_data.pop('features', None)
@@ -91,7 +100,7 @@ class ListingDetailSerializer(serializers.ModelSerializer):
             'description',
             'street',
             'house_number',
-            'price',
+            'price_per_night',
             'rooms',
             'beds',
             'bathrooms',
@@ -128,55 +137,9 @@ class ListingListSerializer(serializers.ModelSerializer):
             'id',
             'title',
             'location',
-            'price',
+            'price_per_night',
             'rooms',
             'property_type',
             'is_active',
             'created_at',
         )
-
-
-class ListingFilterSerializer(serializers.Serializer):
-    """Validates filters for searching listings by price, number of rooms,
-    property type, city, district, and text search.
-    """
-    min_price = serializers.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        required=False,
-    )
-    max_price = serializers.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        required=False,
-    )
-    min_rooms = serializers.IntegerField(required=False, min_value=1)
-    max_rooms = serializers.IntegerField(required=False, min_value=1)
-    estate_type = serializers.ChoiceField(
-        choices=Listing._meta.get_field('estate_type').choices,
-        required=False,
-    )
-    city = serializers.CharField(required=False)
-    district = serializers.CharField(required=False)
-    search = serializers.CharField(required=False)
-
-    def validate(self, attrs):
-        min_price = attrs.get('min_price')
-        max_price = attrs.get('max_price')
-
-        if min_price is not None and max_price is not None:
-            if min_price > max_price:
-                raise serializers.ValidationError(
-                    'Minimum price cannot be greater than maximum price.'
-                )
-
-        min_rooms = attrs.get('min_rooms')
-        max_rooms = attrs.get('max_rooms')
-
-        if min_rooms is not None and max_rooms is not None:
-            if min_rooms > max_rooms:
-                raise serializers.ValidationError(
-                    'Minimum number of rooms cannot be greater than maximum.'
-                )
-
-        return attrs
