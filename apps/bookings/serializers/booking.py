@@ -9,10 +9,6 @@ from apps.listings.models import Listing
 class BookingCreateSerializer(serializers.ModelSerializer):
     """Validates data to create a booking."""
 
-    listing = serializers.PrimaryKeyRelatedField(
-        queryset=Listing.objects.all(),
-    )
-
     renter = serializers.HiddenField(
         default=serializers.CurrentUserDefault(),
     )
