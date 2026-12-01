@@ -7,10 +7,6 @@ from apps.listings.serializers.features import FeaturesSerializer
 class ListingCreateSerializer(serializers.ModelSerializer):
     """Validates data for creating a listing."""
 
-    street = serializers.PrimaryKeyRelatedField(
-        queryset=Street.objects.all(),
-    )
-
     owner = serializers.HiddenField(
         default=serializers.CurrentUserDefault(),
     )
@@ -24,7 +20,7 @@ class ListingCreateSerializer(serializers.ModelSerializer):
             'description',
             'street',
             'house_number',
-            'price',
+            'price_per_night',
             'rooms',
             'beds',
             'bathrooms',
@@ -48,9 +44,6 @@ class ListingCreateSerializer(serializers.ModelSerializer):
 class ListingUpdateSerializer(serializers.ModelSerializer):
     """Validates data for updating a listing."""
 
-    street = serializers.PrimaryKeyRelatedField(
-        queryset=Street.objects.all(),
-    )
     features = FeaturesSerializer(required=False)
 
     class Meta:
