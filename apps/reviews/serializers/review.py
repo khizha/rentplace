@@ -49,3 +49,20 @@ class ReviewCreateSerializer(serializers.ModelSerializer):
             )
 
         return attrs
+
+
+class ReviewListSerializer(serializers.ModelSerializer):
+    """Serializes reviews for a specific listing."""
+    author = serializers.StringRelatedField(
+        source='booking.renter',
+    )
+
+    class Meta:
+        model = Review
+        fields = (
+            'id',
+            'rating',
+            'comment',
+            'author',
+            'created_at',
+        )
