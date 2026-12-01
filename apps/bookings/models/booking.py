@@ -10,9 +10,15 @@ from apps.bookings.choices.booking_status import BookingStatus
 from apps.listings.models import Listing
 
 
+def validate_start_date(value):
+    if value < timezone.localdate():
+        raise ValidationError(_('Start date cannot be in the past.'))
+
+
 class Booking(TimeStampModel):
     start_date = models.DateField(
         verbose_name=_('Start date'),
+        validators=[validate_start_date],
     )
 
     end_date = models.DateField(
@@ -39,8 +45,9 @@ class Booking(TimeStampModel):
         default=BookingStatus.PENDING,
     )
 
-    rejection_reason = models.TextField(
+    rejection_reason = models.CharField(
         verbose_name=_('Rejection reason'),
+        max_length=500,
         blank=True,
     )
 
@@ -87,10 +94,10 @@ class Booking(TimeStampModel):
             if self.listing.owner_id == self.renter_id:
                 errors['renter'] = _('You cannot book your own listing.')
 
-        today = timezone.localdate()
-
-        if self.start_date and self.start_date < today:
-            errors['start_date'] = _('Start date cannot be in the past.')
+        # today = timezone.localdate()
+        #
+        # if self.start_date and self.start_date < today:
+        #     errors['start_date'] = _('Start date cannot be in the past.')
 
         if self.start_date and self.end_date and self.end_date <= self.start_date:
             errors['end_date'] = _('End date must be after start date.')
