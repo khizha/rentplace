@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -39,16 +39,26 @@ class Listing(TimeStampModel, SoftDeleteModel):
 
     rooms = models.PositiveSmallIntegerField(
         verbose_name=_('Number of rooms'),
-        validators=[MinValueValidator(1)],
+        validators=[
+                    MinValueValidator(1),
+                    MaxValueValidator(30),
+                    ],
     )
 
     beds = models.PositiveSmallIntegerField(
         verbose_name=_('Number of beds'),
+        validators=[
+                    MinValueValidator(1),
+                    MaxValueValidator(50),
+                    ],
     )
 
     bathrooms = models.PositiveSmallIntegerField(
         verbose_name=_('Number of bathrooms'),
-        validators=[MinValueValidator(1)],
+        validators=[
+                    MinValueValidator(1),
+                    MaxValueValidator(20),
+                    ],
     )
 
     estate_type = models.CharField(
@@ -71,7 +81,10 @@ class Listing(TimeStampModel, SoftDeleteModel):
 
     max_guests = models.PositiveSmallIntegerField(
         verbose_name=_('Maximum number of guests'),
-        validators=[MinValueValidator(1)],
+        validators=[
+                    MinValueValidator(1),
+                    MaxValueValidator(50),
+                    ],
     )
 
     def __str__(self):
@@ -92,16 +105,20 @@ class Listing(TimeStampModel, SoftDeleteModel):
                 name='listing_price_per_night_gt_0',
             ),
             models.CheckConstraint(
-                condition=models.Q(rooms__gt=0),
-                name='listing_rooms_gt_0',
+                condition=models.Q(rooms__gt=0, rooms__lte=30),
+                name='listing_rooms_range',
             ),
             models.CheckConstraint(
-                condition=models.Q(bathrooms__gt=0),
-                name='listing_bathrooms_gt_0',
+                condition=models.Q(beds__gt=0, beds__lte=50),
+                name='listing_beds_range',
             ),
             models.CheckConstraint(
-                condition=models.Q(max_guests__gt=0),
-                name='listing_max_guests_gt_0',
+                condition=models.Q(bathrooms__gt=0, bathrooms__lte=20),
+                name='listing_bathrooms_range',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(max_guests__gt=0, max_guests__lte=50),
+                name='listing_max_guests_range',
             ),
             models.CheckConstraint(
                 condition=models.Q(
