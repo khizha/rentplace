@@ -2,11 +2,11 @@ from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils.translation import gettext_lazy as _
 
-from apps.base.models import TimeStampModel
+from apps.base.models import SoftDeleteModel, TimeStampModel
 from apps.bookings.models import Booking
 
 
-class Review(TimeStampModel):
+class Review(TimeStampModel, SoftDeleteModel):
     booking = models.OneToOneField(
         Booking,
         verbose_name=_('Booking'),
