@@ -19,7 +19,7 @@ class TimeStampModel(models.Model):
 
 class SoftDeleteQuerySet(models.QuerySet):
     def delete(self):
-        return self.update(deleted_at=timezone.localdate())
+        return self.update(deleted_at=timezone.now())
 
     def hard_delete(self):
         return super().delete()
@@ -53,7 +53,7 @@ class SoftDeleteModel(models.Model):
         return self.deleted_at is not None
 
     def delete(self):
-        self.deleted_at = timezone.localdate()
+        self.deleted_at = timezone.now()
         self.save(update_fields=['deleted_at'])
 
     def hard_delete(self):
