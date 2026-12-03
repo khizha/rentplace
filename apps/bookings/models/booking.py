@@ -155,6 +155,9 @@ class Booking(TimeStampModel):
         if self.status == BookingStatus.CANCELLED and not self.cancelled_at:
             errors['cancelled_at'] = _('Cancellation date is required for cancelled bookings.')
 
+        if self.status == BookingStatus.CANCELLED and not self.cancelled_by_id:
+            errors['cancelled_by'] = _('Cancellation user is required for cancelled bookings.')
+
         if errors:
             raise ValidationError(errors)
 
