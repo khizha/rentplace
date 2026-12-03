@@ -6,3 +6,4 @@ class BookingStatus(models.TextChoices):
     CONFIRMED = 'CONFIRMED', 'Confirmed'
     REJECTED = 'REJECTED', 'Rejected'
     CANCELLED = 'CANCELLED', 'Cancelled'
+    COMPLETED = 'COMPLETED', 'Completed'
