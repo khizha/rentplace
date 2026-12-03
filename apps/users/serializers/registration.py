@@ -1,7 +1,10 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+
 from rest_framework import serializers
+
+from apps.users.services.registration import register_user
 
 User = get_user_model()
 
@@ -11,6 +14,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     password = serializers.CharField(
         write_only=True,
+        trim_whitespace=False,
     )
 
     class Meta:
@@ -49,3 +53,6 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             })
 
         return attrs
+
+    def create(self, validated_data):
+        return register_user(validated_data)
