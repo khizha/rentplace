@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
@@ -31,11 +33,20 @@ class Booking(TimeStampModel):
         blank=True,
     )
 
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('Cancelled by'),
+        on_delete=models.PROTECT,
+        related_name='cancelled_bookings',
+        null=True,
+        blank=True,
+    )
+
     price_per_night = models.DecimalField(
         verbose_name=_('Price per night'),
         max_digits=10,
         decimal_places=2,
-        validators=[MinValueValidator(0.01)],
+        validators=[MinValueValidator(Decimal('0.01'))],
     )
 
     status = models.CharField(
@@ -82,6 +93,36 @@ class Booking(TimeStampModel):
             models.CheckConstraint(
                 condition=models.Q(price_per_night__gt=0),
                 name='booking_price_per_night_gt_0',
+            ),
+            models.CheckConstraint(
+                condition=(
+                        models.Q(
+                            status=BookingStatus.REJECTED,
+                            rejection_reason__gt='',
+                        )
+                        | (
+                                ~models.Q(status=BookingStatus.REJECTED)
+                                & models.Q(rejection_reason='')
+                        )
+                ),
+                name='booking_rejection_reason_matches_status',
+            ),
+            models.CheckConstraint(
+                condition=(
+                        models.Q(
+                            status=BookingStatus.CANCELLED,
+                            cancelled_at__isnull=False,
+                            cancelled_by__isnull=False,
+                        )
+                        | (
+                                ~models.Q(status=BookingStatus.CANCELLED)
+                                & models.Q(
+                            cancelled_at__isnull=True,
+                            cancelled_by__isnull=True,
+                        )
+                        )
+                ),
+                name='booking_cancellation_data_matches_status',
             ),
         ]
 
