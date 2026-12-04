@@ -33,9 +33,9 @@ class ReviewCreateSerializer(serializers.ModelSerializer):
                 'You can only review your own bookings.'
             )
 
-        if booking.status != BookingStatus.CONFIRMED:
+        if booking.status != BookingStatus.COMPLETED:
             raise serializers.ValidationError(
-                'You can only review confirmed bookings.'
+                'You can only review completed bookings.'
             )
 
         if booking.end_date > timezone.localdate():
