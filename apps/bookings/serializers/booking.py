@@ -1,9 +1,11 @@
-
-from rest_framework import serializers
 from django.utils import timezone
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
 
 from apps.bookings.models import Booking
 from apps.bookings.choices.booking_status import BookingStatus
+from apps.bookings.services.booking import create_booking
 
 
 class BookingCreateSerializer(serializers.ModelSerializer):
@@ -21,6 +23,26 @@ class BookingCreateSerializer(serializers.ModelSerializer):
             'end_date',
             'renter',
         )
+
+    def create(self, validated_data):
+        """Creates a booking through the booking service."""
+
+        try:
+            return create_booking(
+                listing=validated_data['listing'],
+                renter=validated_data['renter'],
+                start_date=validated_data['start_date'],
+                end_date=validated_data['end_date'],
+            )
+        except DjangoValidationError as exc:
+            if hasattr(exc, 'message_dict'):
+                raise serializers.ValidationError(
+                    exc.message_dict
+                ) from exc
+
+            raise serializers.ValidationError(
+                {'non_field_errors': exc.messages}
+            ) from exc
 
     def validate(self, attrs):
         """Validates booking dates, listing availability and ownership."""
@@ -51,14 +73,6 @@ class BookingCreateSerializer(serializers.ModelSerializer):
             )
 
         return attrs
-
-    def create(self, validated_data):
-        """Creates a booking using the listing's current price per night."""
-
-        listing = validated_data['listing']
-        validated_data['price_per_night'] = listing.price_per_night
-
-        return super().create(validated_data)
 
 
 class BookingListSerializer(serializers.ModelSerializer):
