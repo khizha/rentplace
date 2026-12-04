@@ -315,6 +315,63 @@ class BookingDetailSerializerTests(TestCase):
 class BookingStatusUpdateSerializerTests(TestCase):
     """Tests for booking confirmation and rejection serializer."""
 
+    def setUp(self):
+        """Create users, listing, booking and request for status update tests."""
+
+        self.owner = User.objects.create_user(
+            username='owner',
+            email='owner@example.com',
+            password='StrongPass123!xyz',
+        )
+        self.renter = User.objects.create_user(
+            username='renter',
+            email='renter@example.com',
+            password='StrongPass123!xyz',
+        )
+
+        land = Land.objects.create(name='Germany')
+        city = City.objects.create(name='Bonn', land=land)
+        district = District.objects.create(name='Center', city=city)
+        street = Street.objects.create(
+            name='Main Street',
+            district=district,
+        )
+
+        listing = Listing.objects.create(
+            title='Test apartment',
+            description='Apartment for testing',
+            street=street,
+            house_number='10',
+            price_per_night=Decimal('120.00'),
+            rooms=2,
+            beds=2,
+            bathrooms=1,
+            estate_type=EstateType.APARTMENT,
+            owner=self.owner,
+            max_guests=3,
+        )
+
+        self.booking = Booking.objects.create(
+            listing=listing,
+            renter=self.renter,
+            start_date=timezone.localdate() + timedelta(days=5),
+            end_date=timezone.localdate() + timedelta(days=10),
+            price_per_night=Decimal('100.00'),
+        )
+
+        self.request = APIRequestFactory().patch('/')
+        self.request.user = self.owner
+
+    def get_serializer(self, data):
+        """Return a status update serializer with the current request context."""
+
+        return BookingStatusUpdateSerializer(
+            instance=self.booking,
+            data=data,
+            context={'request': self.request},
+        )
+
+
     def test_serializer_accepts_confirmation(self):
         """Ensure a pending booking can be submitted for confirmation."""
         serializer = BookingStatusUpdateSerializer(
@@ -399,3 +456,31 @@ class BookingStatusUpdateSerializerTests(TestCase):
 
         self.assertFalse(serializer.is_valid())
         self.assertIn('status', serializer.errors)
+
+    def test_serializer_confirms_booking_through_service(self):
+        """Ensure the serializer confirms a booking through the service."""
+
+        serializer = self.get_serializer({
+            'status': BookingStatus.CONFIRMED,
+        })
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        booking = serializer.save()
+
+        self.assertEqual(booking.status, BookingStatus.CONFIRMED)
+
+    def test_serializer_rejects_booking_through_service(self):
+        """Ensure the serializer rejects a booking through the service."""
+
+        reason = 'The dates are unavailable.'
+
+        serializer = self.get_serializer({
+            'status': BookingStatus.REJECTED,
+            'rejection_reason': reason,
+        })
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        booking = serializer.save()
+
+        self.assertEqual(booking.status, BookingStatus.REJECTED)
+        self.assertEqual(booking.rejection_reason, reason)
