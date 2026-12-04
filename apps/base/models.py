@@ -25,7 +25,7 @@ class SoftDeleteQuerySet(models.QuerySet):
         return super().delete()
 
     def restore(self):
-        return self.update(deleted_at=None)
+        return self.deleted().update(deleted_at=None)
 
     def alive(self):
         return self.filter(deleted_at__isnull=True)
