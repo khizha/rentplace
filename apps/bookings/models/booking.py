@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -25,6 +25,14 @@ class Booking(TimeStampModel):
 
     end_date = models.DateField(
         verbose_name=_('End date'),
+    )
+
+    guests_count = models.PositiveSmallIntegerField(
+        verbose_name=_('Number of guests'),
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(50),
+        ],
     )
 
     cancelled_at = models.DateTimeField(
@@ -124,6 +132,10 @@ class Booking(TimeStampModel):
                 ),
                 name='booking_cancellation_data_matches_status',
             ),
+            models.CheckConstraint(
+                condition=models.Q(guests_count__gte=1, guests_count__lte=50),
+                name='booking_guests_count_range',
+            ),
         ]
 
     def clean(self):
@@ -134,11 +146,6 @@ class Booking(TimeStampModel):
         if self.listing_id and self.renter_id:
             if self.listing.owner_id == self.renter_id:
                 errors['renter'] = _('You cannot book your own listing.')
-
-        # today = timezone.localdate()
-        #
-        # if self.start_date and self.start_date < today:
-        #     errors['start_date'] = _('Start date cannot be in the past.')
 
         if self.start_date and self.end_date and self.end_date <= self.start_date:
             errors['end_date'] = _('End date must be after start date.')
@@ -157,6 +164,10 @@ class Booking(TimeStampModel):
 
         if self.status == BookingStatus.CANCELLED and not self.cancelled_by_id:
             errors['cancelled_by'] = _('Cancellation user is required for cancelled bookings.')
+
+        if self.listing_id and self.guests_count is not None:
+            if self.guests_count > self.listing.max_guests:
+                errors['guests_count'] = _('Number of guests cannot exceed the listing capacity.')
 
         if errors:
             raise ValidationError(errors)

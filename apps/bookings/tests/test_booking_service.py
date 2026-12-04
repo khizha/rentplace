@@ -78,6 +78,7 @@ class BookingServiceTests(TestCase):
             'renter': self.renter,
             'start_date': self.start_date,
             'end_date': self.end_date,
+            'guests_count': 1,
         }
         data.update(overrides)
 
@@ -93,6 +94,7 @@ class BookingServiceTests(TestCase):
             'end_date': self.end_date,
             'price_per_night': Decimal('100.00'),
             'status': BookingStatus.PENDING,
+            'guests_count': 1,
         }
         data.update(overrides)
 
@@ -116,6 +118,37 @@ class BookingServiceTests(TestCase):
             booking.price_per_night,
             Decimal('120.00'),
         )
+
+    def test_creates_booking_with_guests_below_maximum(self):
+        """Ensure a booking can be created with fewer guests than allowed."""
+
+        booking = self.create_booking(guests_count=2)
+
+        self.assertEqual(booking.guests_count, 2)
+
+    def test_creates_booking_with_guests_at_maximum(self):
+        """Ensure a booking can be created with the maximum allowed guests."""
+
+        booking = self.create_booking(guests_count=3)
+
+        self.assertEqual(booking.guests_count, 3)
+
+    def test_rejects_booking_with_guests_above_maximum(self):
+        """Ensure a booking cannot exceed the listing guest capacity."""
+
+        with self.assertRaises(ValidationError) as context:
+            self.create_booking(guests_count=4)
+
+        self.assertIn('guests_count', context.exception.message_dict)
+
+    def test_saves_guests_count(self):
+        """Ensure the requested number of guests is saved in the booking."""
+
+        booking = self.create_booking(guests_count=2)
+
+        saved_booking = Booking.objects.get(pk=booking.pk)
+
+        self.assertEqual(saved_booking.guests_count, 2)
 
     def test_rejects_inactive_listing(self):
         """Ensure inactive listings cannot be booked."""

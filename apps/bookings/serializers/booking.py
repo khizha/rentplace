@@ -24,6 +24,7 @@ class BookingCreateSerializer(serializers.ModelSerializer):
             'listing',
             'start_date',
             'end_date',
+            'guests_count',
             'renter',
         )
 
@@ -36,6 +37,7 @@ class BookingCreateSerializer(serializers.ModelSerializer):
                 renter=validated_data['renter'],
                 start_date=validated_data['start_date'],
                 end_date=validated_data['end_date'],
+                guests_count=validated_data['guests_count'],
             )
         except DjangoValidationError as exc:
             if hasattr(exc, 'message_dict'):
@@ -75,6 +77,16 @@ class BookingCreateSerializer(serializers.ModelSerializer):
                 {'listing': 'You cannot book your own listing.'}
             )
 
+        if attrs['guests_count'] > listing.max_guests:
+            raise serializers.ValidationError(
+                {
+                    'guests_count': (
+                        f'Number of guests cannot exceed '
+                        f'{listing.max_guests} for this listing.'
+                    )
+                }
+            )
+
         return attrs
 
 
@@ -89,6 +101,7 @@ class BookingListSerializer(serializers.ModelSerializer):
             'renter',
             'start_date',
             'end_date',
+            'guests_count',
             'price_per_night',
             'status',
         )

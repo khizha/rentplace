@@ -73,6 +73,7 @@ class BookingCreateSerializerTests(TestCase):
             'listing': self.listing.pk,
             'start_date': timezone.localdate() + timedelta(days=5),
             'end_date': timezone.localdate() + timedelta(days=10),
+            'guests_count': 1,
         }
 
     def get_serializer(self, data=None):
@@ -145,6 +146,46 @@ class BookingCreateSerializerTests(TestCase):
         self.assertFalse(serializer.is_valid())
         self.assertIn('listing', serializer.errors)
 
+    def test_create_booking_accepts_guests_at_listing_maximum(self):
+        """Ensure the serializer accepts the maximum guest capacity."""
+
+        data = {
+            **self.valid_data,
+            'guests_count': self.listing.max_guests,
+        }
+        serializer = self.get_serializer(data)
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        booking = serializer.save()
+
+        self.assertEqual(booking.guests_count, self.listing.max_guests)
+
+    def test_create_booking_rejects_guests_above_listing_maximum(self):
+        """Ensure the serializer rejects more guests than the listing allows."""
+
+        data = {
+            **self.valid_data,
+            'guests_count': self.listing.max_guests + 1,
+        }
+        serializer = self.get_serializer(data)
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn('guests_count', serializer.errors)
+
+    def test_create_booking_saves_guests_count(self):
+        """Ensure the serializer saves the requested number of guests."""
+
+        data = {
+            **self.valid_data,
+            'guests_count': 2,
+        }
+        serializer = self.get_serializer(data)
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        booking = serializer.save()
+
+        self.assertEqual(booking.guests_count, 2)
+
     def test_renter_field_is_not_available_for_client_input(self):
         """Ensure the renter is assigned by the serializer, not client input."""
         data = {
@@ -203,6 +244,7 @@ class BookingListSerializerTests(TestCase):
             start_date=timezone.localdate() + timedelta(days=5),
             end_date=timezone.localdate() + timedelta(days=10),
             price_per_night=Decimal('100.00'),
+            guests_count=1,
         )
 
     def test_serializer_returns_expected_booking_fields(self):
@@ -218,6 +260,7 @@ class BookingListSerializerTests(TestCase):
                 'start_date',
                 'end_date',
                 'price_per_night',
+                'guests_count',
                 'status',
             },
         )
@@ -283,6 +326,7 @@ class BookingDetailSerializerTests(TestCase):
             start_date=timezone.localdate() + timedelta(days=5),
             end_date=timezone.localdate() + timedelta(days=10),
             price_per_night=Decimal('100.00'),
+            guests_count=1,
         )
 
     def test_serializer_returns_all_booking_model_fields(self):
@@ -357,6 +401,7 @@ class BookingStatusUpdateSerializerTests(TestCase):
             start_date=timezone.localdate() + timedelta(days=5),
             end_date=timezone.localdate() + timedelta(days=10),
             price_per_night=Decimal('100.00'),
+            guests_count=1,
         )
 
         self.request = APIRequestFactory().patch('/')

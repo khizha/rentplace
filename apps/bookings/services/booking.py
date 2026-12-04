@@ -10,7 +10,7 @@ from apps.listings.models import Listing
 
 
 @transaction.atomic
-def create_booking(*, listing, renter, start_date, end_date):
+def create_booking(*, listing, renter, start_date, end_date, guests_count):
     """Creates a booking after checking listing and date availability."""
 
     locked_listing = Listing.objects.select_for_update().get(
@@ -37,6 +37,14 @@ def create_booking(*, listing, renter, start_date, end_date):
             'listing': _('You cannot book your own listing.')
         })
 
+    if guests_count > locked_listing.max_guests:
+        raise ValidationError({
+            'guests_count': _(
+                'Number of guests cannot exceed '
+                '%(max_guests)s for this listing.'
+            ) % {'max_guests': locked_listing.max_guests}
+        })
+
     blocking_statuses = (
         BookingStatus.PENDING,
         BookingStatus.CONFIRMED,
@@ -59,6 +67,7 @@ def create_booking(*, listing, renter, start_date, end_date):
         renter=renter,
         start_date=start_date,
         end_date=end_date,
+        guests_count=guests_count,
         price_per_night=locked_listing.price_per_night,
     )
     booking.full_clean()
