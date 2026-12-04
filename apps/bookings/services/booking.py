@@ -1,4 +1,6 @@
 
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -7,6 +9,11 @@ from django.utils.translation import gettext_lazy as _
 from apps.bookings.choices.booking_status import BookingStatus
 from apps.bookings.models import Booking
 from apps.listings.models import Listing
+
+from apps.bookings.constants import (
+    MAX_BOOKING_ADVANCE_DAYS,
+    MAX_BOOKING_DURATION_NIGHTS,
+)
 
 
 @transaction.atomic
@@ -25,6 +32,25 @@ def create_booking(*, listing, renter, start_date, end_date, guests_count):
     if end_date <= start_date:
         raise ValidationError({
             'end_date': _('End date must be after start date.')
+        })
+
+    today = timezone.localdate()
+
+    if start_date > today + timedelta(
+            days=MAX_BOOKING_ADVANCE_DAYS
+    ):
+        raise ValidationError({
+            'start_date': _(
+                'Bookings cannot be made more than '
+                '%(days)s days in advance.'
+            ) % {'days': MAX_BOOKING_ADVANCE_DAYS}
+        })
+
+    if (end_date - start_date).days > MAX_BOOKING_DURATION_NIGHTS:
+        raise ValidationError({
+            'end_date': _(
+                'A booking cannot exceed %(nights)s nights.'
+            ) % {'nights': MAX_BOOKING_DURATION_NIGHTS}
         })
 
     if not locked_listing.is_active:

@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.utils import timezone
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -10,6 +12,10 @@ from apps.bookings.services.booking import (
     update_booking_status,
 )
 
+from apps.bookings.constants import (
+    MAX_BOOKING_ADVANCE_DAYS,
+    MAX_BOOKING_DURATION_NIGHTS,
+)
 
 class BookingCreateSerializer(serializers.ModelSerializer):
     """Validates data to create a booking."""
@@ -56,8 +62,10 @@ class BookingCreateSerializer(serializers.ModelSerializer):
         end_date = attrs['end_date']
         listing = attrs['listing']
         renter = attrs['renter']
+        today = timezone.localdate()
 
-        if start_date < timezone.localdate():
+
+        if start_date < today:
             raise serializers.ValidationError(
                 {'start_date': 'Start date cannot be in the past.'}
             )
@@ -65,6 +73,28 @@ class BookingCreateSerializer(serializers.ModelSerializer):
         if end_date <= start_date:
             raise serializers.ValidationError(
                 {'end_date': 'End date must be after start date.'}
+            )
+
+        if start_date > today + timedelta(
+                days=MAX_BOOKING_ADVANCE_DAYS
+        ):
+            raise serializers.ValidationError(
+                {
+                    'start_date': (
+                        f'Bookings cannot be made more than '
+                        f'{MAX_BOOKING_ADVANCE_DAYS} days in advance.'
+                    )
+                }
+            )
+
+        if (end_date - start_date).days > MAX_BOOKING_DURATION_NIGHTS:
+            raise serializers.ValidationError(
+                {
+                    'end_date': (
+                        f'A booking cannot exceed '
+                        f'{MAX_BOOKING_DURATION_NIGHTS} nights.'
+                    )
+                }
             )
 
         if not listing.is_active:

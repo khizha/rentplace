@@ -15,6 +15,11 @@ from apps.bookings.services.booking import (
 from apps.listings.choices.estate_type import EstateType
 from apps.listings.models import City, District, Land, Listing, Street
 
+from apps.bookings.constants import (
+    MAX_BOOKING_ADVANCE_DAYS,
+    MAX_BOOKING_DURATION_NIGHTS,
+)
+
 
 User = get_user_model()
 
@@ -149,6 +154,64 @@ class BookingServiceTests(TestCase):
         saved_booking = Booking.objects.get(pk=booking.pk)
 
         self.assertEqual(saved_booking.guests_count, 2)
+
+    def test_allows_booking_at_max_advance_limit(self):
+        """Allow booking exactly 365 days in advance."""
+
+        start_date = timezone.localdate() + timedelta(
+            days=MAX_BOOKING_ADVANCE_DAYS
+        )
+
+        booking = self.create_booking(
+            start_date=start_date,
+            end_date=start_date + timedelta(days=1),
+        )
+
+        self.assertIsNotNone(booking.pk)
+
+    def test_rejects_booking_beyond_max_advance_limit(self):
+        """Reject booking more than 365 days in advance."""
+
+        start_date = timezone.localdate() + timedelta(
+            days=MAX_BOOKING_ADVANCE_DAYS + 1
+        )
+
+        with self.assertRaises(ValidationError) as context:
+            self.create_booking(
+                start_date=start_date,
+                end_date=start_date + timedelta(days=1),
+            )
+
+        self.assertIn('start_date', context.exception.message_dict)
+
+    def test_allows_booking_at_max_duration(self):
+        """Allow booking for exactly 30 nights."""
+
+        start_date = timezone.localdate() + timedelta(days=5)
+
+        booking = self.create_booking(
+            start_date=start_date,
+            end_date=start_date + timedelta(
+                days=MAX_BOOKING_DURATION_NIGHTS
+            ),
+        )
+
+        self.assertIsNotNone(booking.pk)
+
+    def test_rejects_booking_beyond_max_duration(self):
+        """Reject booking for more than 30 nights."""
+
+        start_date = timezone.localdate() + timedelta(days=5)
+
+        with self.assertRaises(ValidationError) as context:
+            self.create_booking(
+                start_date=start_date,
+                end_date=start_date + timedelta(
+                    days=MAX_BOOKING_DURATION_NIGHTS + 1
+                ),
+            )
+
+        self.assertIn('end_date', context.exception.message_dict)
 
     def test_rejects_inactive_listing(self):
         """Ensure inactive listings cannot be booked."""

@@ -24,6 +24,11 @@ from apps.listings.models import (
     Street,
 )
 
+from apps.bookings.constants import (
+    MAX_BOOKING_ADVANCE_DAYS,
+    MAX_BOOKING_DURATION_NIGHTS,
+)
+
 
 User = get_user_model()
 
@@ -185,6 +190,77 @@ class BookingCreateSerializerTests(TestCase):
         booking = serializer.save()
 
         self.assertEqual(booking.guests_count, 2)
+
+    def test_create_booking_accepts_max_advance_limit(self):
+        """Ensure booking is allowed exactly 365 days in advance."""
+
+        start_date = timezone.localdate() + timedelta(
+            days=MAX_BOOKING_ADVANCE_DAYS
+        )
+        data = {
+            **self.valid_data,
+            'start_date': start_date,
+            'end_date': start_date + timedelta(days=1),
+        }
+        serializer = self.get_serializer(data)
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        booking = serializer.save()
+
+        self.assertEqual(booking.start_date, start_date)
+
+    def test_create_booking_rejects_exceeding_max_advance_limit(self):
+        """Ensure booking is rejected more than 365 days in advance."""
+
+        start_date = timezone.localdate() + timedelta(
+            days=MAX_BOOKING_ADVANCE_DAYS + 1
+        )
+        data = {
+            **self.valid_data,
+            'start_date': start_date,
+            'end_date': start_date + timedelta(days=1),
+        }
+        serializer = self.get_serializer(data)
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn('start_date', serializer.errors)
+
+    def test_create_booking_accepts_max_duration(self):
+        """Ensure booking is allowed for exactly 30 nights."""
+
+        start_date = timezone.localdate() + timedelta(days=5)
+        data = {
+            **self.valid_data,
+            'start_date': start_date,
+            'end_date': start_date + timedelta(
+                days=MAX_BOOKING_DURATION_NIGHTS
+            ),
+        }
+        serializer = self.get_serializer(data)
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        booking = serializer.save()
+
+        self.assertEqual(
+            (booking.end_date - booking.start_date).days,
+            MAX_BOOKING_DURATION_NIGHTS,
+        )
+
+    def test_create_booking_rejects_exceeding_max_duration(self):
+        """Ensure booking is rejected for more than 30 nights."""
+
+        start_date = timezone.localdate() + timedelta(days=5)
+        data = {
+            **self.valid_data,
+            'start_date': start_date,
+            'end_date': start_date + timedelta(
+                days=MAX_BOOKING_DURATION_NIGHTS + 1
+            ),
+        }
+        serializer = self.get_serializer(data)
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn('end_date', serializer.errors)
 
     def test_renter_field_is_not_available_for_client_input(self):
         """Ensure the renter is assigned by the serializer, not client input."""
