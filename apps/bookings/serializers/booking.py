@@ -5,7 +5,10 @@ from rest_framework import serializers
 
 from apps.bookings.models import Booking
 from apps.bookings.choices.booking_status import BookingStatus
-from apps.bookings.services.booking import create_booking
+from apps.bookings.services.booking import (
+    create_booking,
+    update_booking_status,
+)
 
 
 class BookingCreateSerializer(serializers.ModelSerializer):
@@ -111,7 +114,7 @@ class BookingDetailSerializer(serializers.ModelSerializer):
 
 
 class BookingStatusUpdateSerializer(serializers.ModelSerializer):
-    """Validates confirmation and rejection of pending bookings."""
+    """Validates and updates booking status through the booking service."""
 
     rejection_reason = serializers.CharField(
         required=False,
@@ -167,3 +170,30 @@ class BookingStatusUpdateSerializer(serializers.ModelSerializer):
             attrs['rejection_reason'] = rejection_reason.strip()
 
         return attrs
+
+
+    def update(self, instance, validated_data):
+        """Updates booking status through the booking service."""
+
+        request = self.context['request']
+
+        try:
+            return update_booking_status(
+                booking=instance,
+                user=request.user,
+                status=validated_data['status'],
+                rejection_reason=validated_data.get(
+                    'rejection_reason',
+                    '',
+                ),
+            )
+        except DjangoValidationError as exc:
+            if hasattr(exc, 'message_dict'):
+                raise serializers.ValidationError(
+                    exc.message_dict
+                ) from exc
+
+            raise serializers.ValidationError(
+                {'non_field_errors': exc.messages}
+            ) from exc
+
