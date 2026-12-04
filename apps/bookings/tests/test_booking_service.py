@@ -397,3 +397,47 @@ class BookingServiceTests(TestCase):
                 user=self.renter,
                 status=BookingStatus.CANCELLED,
             )
+
+    def test_rejects_partial_overlap_at_start(self):
+        """Reject a booking that starts before an existing booking ends."""
+        self.create_existing_booking()
+
+        with self.assertRaises(ValidationError):
+            self.create_booking(
+                renter=self.second_renter,
+                start_date=self.start_date - timedelta(days=2),
+                end_date=self.start_date + timedelta(days=2),
+            )
+
+    def test_rejects_partial_overlap_at_end(self):
+        """Reject a booking that starts during an existing booking."""
+        self.create_existing_booking()
+
+        with self.assertRaises(ValidationError):
+            self.create_booking(
+                renter=self.second_renter,
+                start_date=self.end_date - timedelta(days=2),
+                end_date=self.end_date + timedelta(days=2),
+            )
+
+    def test_rejects_booking_inside_existing_booking(self):
+        """Reject a booking whose dates are fully inside an existing booking."""
+        self.create_existing_booking()
+
+        with self.assertRaises(ValidationError):
+            self.create_booking(
+                renter=self.second_renter,
+                start_date=self.start_date + timedelta(days=1),
+                end_date=self.end_date - timedelta(days=1),
+            )
+
+    def test_rejects_booking_covering_existing_booking(self):
+        """Reject a booking that fully covers an existing booking."""
+        self.create_existing_booking()
+
+        with self.assertRaises(ValidationError):
+            self.create_booking(
+                renter=self.second_renter,
+                start_date=self.start_date - timedelta(days=2),
+                end_date=self.end_date + timedelta(days=2),
+            )
