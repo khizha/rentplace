@@ -8,7 +8,10 @@ from django.utils import timezone
 
 from apps.bookings.choices.booking_status import BookingStatus
 from apps.bookings.models import Booking
-from apps.bookings.services.booking import create_booking
+from apps.bookings.services.booking import (
+    create_booking,
+    update_booking_status,
+)
 from apps.listings.choices.estate_type import EstateType
 from apps.listings.models import City, District, Land, Listing, Street
 
@@ -222,3 +225,175 @@ class BookingServiceTests(TestCase):
         )
 
         self.assertIsNotNone(booking.pk)
+
+    def test_owner_can_confirm_pending_booking(self):
+        """Ensure the listing owner can confirm a pending booking."""
+
+        booking = self.create_existing_booking()
+
+        updated_booking = update_booking_status(
+            booking=booking,
+            user=self.owner,
+            status=BookingStatus.CONFIRMED,
+        )
+
+        self.assertEqual(updated_booking.status, BookingStatus.CONFIRMED)
+
+    def test_owner_can_reject_pending_booking_with_reason(self):
+        """Ensure the listing owner can reject a booking with a reason."""
+
+        booking = self.create_existing_booking()
+        reason = 'The dates are unavailable.'
+
+        updated_booking = update_booking_status(
+            booking=booking,
+            user=self.owner,
+            status=BookingStatus.REJECTED,
+            rejection_reason=reason,
+        )
+
+        self.assertEqual(updated_booking.status, BookingStatus.REJECTED)
+        self.assertEqual(updated_booking.rejection_reason, reason)
+
+    def test_owner_cannot_reject_booking_without_reason(self):
+        """Ensure rejection requires a reason."""
+
+        booking = self.create_existing_booking()
+
+        with self.assertRaises(ValidationError):
+            update_booking_status(
+                booking=booking,
+                user=self.owner,
+                status=BookingStatus.REJECTED,
+            )
+
+    def test_renter_cannot_confirm_booking(self):
+        """Ensure the renter cannot confirm their own booking."""
+
+        booking = self.create_existing_booking()
+
+        with self.assertRaises(ValidationError):
+            update_booking_status(
+                booking=booking,
+                user=self.renter,
+                status=BookingStatus.CONFIRMED,
+            )
+
+    def test_unrelated_user_cannot_confirm_booking(self):
+        """Ensure an unrelated user cannot confirm a booking."""
+
+        booking = self.create_existing_booking()
+
+        with self.assertRaises(ValidationError):
+            update_booking_status(
+                booking=booking,
+                user=self.second_renter,
+                status=BookingStatus.CONFIRMED,
+            )
+
+    def test_renter_can_cancel_pending_booking(self):
+        """Ensure the renter can cancel a pending booking."""
+
+        booking = self.create_existing_booking()
+
+        updated_booking = update_booking_status(
+            booking=booking,
+            user=self.renter,
+            status=BookingStatus.CANCELLED,
+        )
+
+        self.assertEqual(updated_booking.status, BookingStatus.CANCELLED)
+        self.assertIsNotNone(updated_booking.cancelled_at)
+        self.assertEqual(updated_booking.cancelled_by, self.renter)
+
+    def test_owner_can_cancel_confirmed_booking(self):
+        """Ensure the listing owner can cancel a confirmed booking."""
+
+        booking = self.create_existing_booking(
+            status=BookingStatus.CONFIRMED,
+        )
+
+        updated_booking = update_booking_status(
+            booking=booking,
+            user=self.owner,
+            status=BookingStatus.CANCELLED,
+        )
+
+        self.assertEqual(updated_booking.status, BookingStatus.CANCELLED)
+        self.assertIsNotNone(updated_booking.cancelled_at)
+        self.assertEqual(updated_booking.cancelled_by, self.owner)
+
+    def test_unrelated_user_cannot_cancel_booking(self):
+        """Ensure an unrelated user cannot cancel a booking."""
+
+        booking = self.create_existing_booking()
+
+        with self.assertRaises(ValidationError):
+            update_booking_status(
+                booking=booking,
+                user=self.second_renter,
+                status=BookingStatus.CANCELLED,
+            )
+
+    def test_confirmed_booking_cannot_be_rejected(self):
+        """Ensure a confirmed booking cannot be rejected."""
+
+        booking = self.create_existing_booking(
+            status=BookingStatus.CONFIRMED,
+        )
+
+        with self.assertRaises(ValidationError):
+            update_booking_status(
+                booking=booking,
+                user=self.owner,
+                status=BookingStatus.REJECTED,
+                rejection_reason='Not available.',
+            )
+
+    def test_cancelled_booking_cannot_be_confirmed(self):
+        """Ensure a cancelled booking cannot be confirmed."""
+
+        booking = self.create_existing_booking(
+            status=BookingStatus.CANCELLED,
+            cancelled_at=timezone.now(),
+            cancelled_by=self.renter,
+        )
+
+        with self.assertRaises(ValidationError):
+            update_booking_status(
+                booking=booking,
+                user=self.owner,
+                status=BookingStatus.CONFIRMED,
+            )
+
+    def test_confirmed_booking_cannot_be_cancelled_on_start_date(self):
+        """Ensure a confirmed booking cannot be cancelled on its start date."""
+
+        booking = self.create_existing_booking(
+            status=BookingStatus.CONFIRMED,
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=5),
+        )
+
+        with self.assertRaises(ValidationError):
+            update_booking_status(
+                booking=booking,
+                user=self.renter,
+                status=BookingStatus.CANCELLED,
+            )
+
+    def test_confirmed_booking_cannot_be_cancelled_after_start_date(self):
+        """Ensure a confirmed booking cannot be cancelled after its start date."""
+
+        booking = self.create_existing_booking(
+            status=BookingStatus.CONFIRMED,
+            start_date=timezone.localdate() - timedelta(days=1),
+            end_date=timezone.localdate() + timedelta(days=4),
+        )
+
+        with self.assertRaises(ValidationError):
+            update_booking_status(
+                booking=booking,
+                user=self.renter,
+                status=BookingStatus.CANCELLED,
+            )

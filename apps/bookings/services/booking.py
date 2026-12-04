@@ -65,3 +65,95 @@ def create_booking(*, listing, renter, start_date, end_date):
     booking.save()
 
     return booking
+
+
+@transaction.atomic
+def update_booking_status(
+    *,
+    booking,
+    user,
+    status,
+    rejection_reason='',
+):
+    """Updates a booking status after checking permissions and transitions."""
+
+    locked_booking = (
+        Booking.objects
+        .select_for_update()
+        .select_related('listing')
+        .get(pk=booking.pk)
+    )
+
+    is_owner = locked_booking.listing.owner_id == user.pk
+    is_renter = locked_booking.renter_id == user.pk
+
+    if status in (BookingStatus.CONFIRMED, BookingStatus.REJECTED):
+        if not is_owner:
+            raise ValidationError({
+                'user': _('Only the listing owner can confirm or reject a booking.')
+            })
+
+        if locked_booking.status != BookingStatus.PENDING:
+            raise ValidationError({
+                'status': _('Only pending bookings can be confirmed or rejected.')
+            })
+
+        if status == BookingStatus.REJECTED:
+            rejection_reason = rejection_reason.strip()
+
+            if not rejection_reason:
+                raise ValidationError({
+                    'rejection_reason': _('Rejection reason is required.')
+                })
+
+            locked_booking.rejection_reason = rejection_reason
+        else:
+            if rejection_reason.strip():
+                raise ValidationError({
+                    'rejection_reason': _(
+                        'Rejection reason is only allowed for rejected bookings.'
+                    )
+                })
+
+    elif status == BookingStatus.CANCELLED:
+        if not (is_owner or is_renter):
+            raise ValidationError({
+                'user': _('Only the renter or listing owner can cancel a booking.')
+            })
+
+        if locked_booking.status not in (
+            BookingStatus.PENDING,
+            BookingStatus.CONFIRMED,
+        ):
+            raise ValidationError({
+                'status': _('Only pending or confirmed bookings can be cancelled.')
+            })
+
+        if (
+            locked_booking.status == BookingStatus.CONFIRMED
+            and timezone.localdate() >= locked_booking.start_date
+        ):
+            raise ValidationError({
+                'status': _('A booking cannot be cancelled on or after the start date.')
+            })
+
+        if rejection_reason.strip():
+            raise ValidationError({
+                'rejection_reason': _(
+                    'Rejection reason cannot be provided when cancelling a booking.'
+                )
+            })
+
+        locked_booking.cancelled_at = timezone.now()
+        locked_booking.cancelled_by = user
+
+    else:
+        raise ValidationError({
+            'status': _('This booking status transition is not allowed.')
+        })
+
+    locked_booking.status = status
+    locked_booking.full_clean()
+    locked_booking.save()
+
+    return locked_booking
