@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
 
 from apps.users.errors.registration import EmailAlreadyExistsError
@@ -10,6 +11,11 @@ def register_user(validated_data):
     try:
         with transaction.atomic():
             user = User.objects.create_user(**validated_data)
+
+            tenant_group, _ = Group.objects.get_or_create(
+                name='Tenant'
+            )
+            user.groups.add(tenant_group)
 
         return user
 

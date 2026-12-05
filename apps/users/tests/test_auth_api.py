@@ -1,5 +1,6 @@
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.urls import reverse
 
 from rest_framework import status
@@ -264,3 +265,34 @@ class UserAuthAPITests(APITestCase):
             new_token_response.status_code,
             status.HTTP_200_OK,
         )
+
+    def test_registration_assigns_tenant_group(self):
+        """Test that newly registered users automatically become tenants."""
+        response = self.client.post(
+            reverse('register'),
+            {
+                'username': 'tenantuser',
+                'email': 'tenantuser@example.com',
+                'password': 'StrongPass123!xyz',
+                'first_name': 'Tenant',
+                'last_name': 'User',
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        user = User.objects.get(email='tenantuser@example.com')
+
+        self.assertTrue(user.groups.filter(name='Tenant').exists())
+        self.assertFalse(user.groups.filter(name='Landlord').exists())
+
+    def test_user_can_have_both_tenant_and_landlord_roles(self):
+        """Test that a user can belong to both role groups."""
+        tenant_group, _ = Group.objects.get_or_create(name='Tenant')
+        landlord_group, _ = Group.objects.get_or_create(name='Landlord')
+
+        self.user.groups.add(tenant_group, landlord_group)
+
+        self.assertTrue(self.user.groups.filter(name='Tenant').exists())
+        self.assertTrue(self.user.groups.filter(name='Landlord').exists())
