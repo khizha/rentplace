@@ -1,0 +1,311 @@
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from rest_framework import status
+from rest_framework.test import APITestCase
+from rest_framework.reverse import reverse
+
+from apps.listings.choices.estate_type import EstateType
+from apps.listings.models import (
+    City,
+    District,
+    Land,
+    Listing,
+    Street,
+)
+
+
+User = get_user_model()
+
+
+class ListingAPITests(APITestCase):
+    """Tests for listing API endpoints and access permissions."""
+
+    def setUp(self):
+        # Create a landlord and assign the Landlord role.
+        self.landlord = User.objects.create_user(
+            username='landlord',
+            email='landlord@example.com',
+            password='StrongPass123!xyz',
+        )
+        landlord_group, _ = Group.objects.get_or_create(name='Landlord')
+        self.landlord.groups.add(landlord_group)
+
+        # Create another landlord to test ownership permissions.
+        self.other_landlord = User.objects.create_user(
+            username='other_landlord',
+            email='other_landlord@example.com',
+            password='StrongPass123!xyz',
+        )
+        self.other_landlord.groups.add(landlord_group)
+
+        # Create a tenant without the Landlord role.
+        self.tenant = User.objects.create_user(
+            username='tenant',
+            email='tenant@example.com',
+            password='StrongPass123!xyz',
+        )
+
+        # Create the location required by the Listing model.
+        land = Land.objects.create(name='Germany')
+        city = City.objects.create(name='Bonn', land=land)
+        district = District.objects.create(name='Center', city=city)
+        self.street = Street.objects.create(
+            name='Main Street',
+            district=district,
+        )
+
+        # Data used when creating a listing through the API.
+        self.listing_data = {
+            'title': 'Cozy apartment',
+            'description': 'A comfortable apartment.',
+            'street': self.street.pk,
+            'house_number': '10',
+            'price_per_night': '100.00',
+            'rooms': 2,
+            'beds': 2,
+            'bathrooms': 1,
+            'estate_type': EstateType.APARTMENT,
+            'max_guests': 4,
+        }
+
+    def create_listing(self, owner=None):
+        """Create a listing directly for permission and retrieval tests."""
+        return Listing.objects.create(
+            title='Cozy apartment',
+            description='A comfortable apartment.',
+            street=self.street,
+            house_number='10',
+            price_per_night='100.00',
+            rooms=2,
+            beds=2,
+            bathrooms=1,
+            estate_type=EstateType.APARTMENT,
+            max_guests=4,
+            owner=owner or self.landlord,
+        )
+
+    def test_listing_list_is_available_without_authentication(self):
+        """Anyone can retrieve the listing list."""
+        response = self.client.get(reverse('listing-list'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_listing_detail_is_available_without_authentication(self):
+        """Anyone can retrieve a listing detail."""
+        listing = self.create_listing()
+
+        response = self.client.get(
+            reverse('listing-detail', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['id'], listing.pk)
+
+
+    def test_landlord_can_create_listing(self):
+        """A landlord can create a listing."""
+        self.client.force_authenticate(user=self.landlord)
+
+        response = self.client.post(
+            reverse('listing-list'),
+            self.listing_data,
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Listing.objects.count(), 1)
+        self.assertEqual(
+            Listing.objects.get().owner,
+            self.landlord,
+        )
+
+    def test_tenant_cannot_create_listing(self):
+        """A tenant without the Landlord role cannot create a listing."""
+        self.client.force_authenticate(user=self.tenant)
+
+        response = self.client.post(
+            reverse('listing-list'),
+            self.listing_data,
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Listing.objects.count(), 0)
+
+    def test_listing_owner_can_update_listing(self):
+        """The listing owner can update their listing."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.landlord)
+
+        response = self.client.patch(
+            reverse('listing-detail', kwargs={'pk': listing.pk}),
+            {'price_per_night': '150.00'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        listing.refresh_from_db()
+        self.assertEqual(str(listing.price_per_night), '150.00')
+
+    def test_other_landlord_cannot_update_listing(self):
+        """Another landlord cannot update someone else's listing."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.other_landlord)
+
+        response = self.client.patch(
+            reverse('listing-detail', kwargs={'pk': listing.pk}),
+            {'price_per_night': '150.00'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        listing.refresh_from_db()
+        self.assertEqual(str(listing.price_per_night), '100.00')
+
+    def test_listing_owner_can_delete_listing(self):
+        """The listing owner can soft-delete their listing."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.landlord)
+
+        response = self.client.delete(
+            reverse('listing-detail', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Listing.objects.filter(pk=listing.pk).exists())
+        self.assertTrue(Listing.all_objects.filter(pk=listing.pk).exists())
+
+    def test_other_landlord_cannot_delete_listing(self):
+        """Another landlord cannot delete someone else's listing."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.other_landlord)
+
+        response = self.client.delete(
+            reverse('listing-detail', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(Listing.objects.filter(pk=listing.pk).exists())
+
+    def test_deleted_listing_is_not_in_public_list(self):
+        """Soft-deleted listings are excluded from the public list."""
+        listing = self.create_listing()
+        listing.delete()
+
+        response = self.client.get(reverse('listing-list'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 0)
+
+    def test_listing_owner_can_restore_deleted_listing(self):
+        """The listing owner can restore their soft-deleted listing."""
+        listing = self.create_listing()
+        listing.delete()
+
+        self.client.force_authenticate(user=self.landlord)
+
+        response = self.client.post(
+            reverse('listing-restore', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(Listing.objects.filter(pk=listing.pk).exists())
+
+    def test_anonymous_user_cannot_create_listing(self):
+        """An anonymous user cannot create a listing."""
+        response = self.client.post(
+            reverse('listing-list'),
+            self.listing_data,
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(Listing.objects.count(), 0)
+
+    def test_anonymous_user_cannot_update_listing(self):
+        """An anonymous user cannot update a listing."""
+        listing = self.create_listing()
+
+        response = self.client.patch(
+            reverse('listing-detail', kwargs={'pk': listing.pk}),
+            {'price_per_night': '150.00'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_anonymous_user_cannot_delete_listing(self):
+        """An anonymous user cannot delete a listing."""
+        listing = self.create_listing()
+
+        response = self.client.delete(
+            reverse('listing-detail', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertTrue(Listing.objects.filter(pk=listing.pk).exists())
+
+    def test_tenant_cannot_update_listing(self):
+        """A tenant without the Landlord role cannot update a listing."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.tenant)
+
+        response = self.client.patch(
+            reverse('listing-detail', kwargs={'pk': listing.pk}),
+            {'price_per_night': '150.00'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_tenant_cannot_delete_listing(self):
+        """A tenant without the Landlord role cannot delete a listing."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.tenant)
+
+        response = self.client.delete(
+            reverse('listing-detail', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(Listing.objects.filter(pk=listing.pk).exists())
+
+    def test_other_landlord_cannot_restore_listing(self):
+        """Another landlord cannot restore someone else's listing."""
+        listing = self.create_listing()
+        listing.delete()
+
+        self.client.force_authenticate(user=self.other_landlord)
+
+        response = self.client.post(
+            reverse('listing-restore', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(Listing.objects.filter(pk=listing.pk).exists())
+
+    def test_tenant_cannot_restore_listing(self):
+        """A tenant without the Landlord role cannot restore a listing."""
+        listing = self.create_listing()
+        listing.delete()
+
+        self.client.force_authenticate(user=self.tenant)
+
+        response = self.client.post(
+            reverse('listing-restore', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(Listing.objects.filter(pk=listing.pk).exists())
+
+    def test_nonexistent_listing_returns_404(self):
+        """Retrieving a nonexistent listing returns 404."""
+        response = self.client.get(
+            reverse('listing-detail', kwargs={'pk': 99999})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
