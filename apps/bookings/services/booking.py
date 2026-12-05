@@ -151,11 +151,13 @@ def update_booking_status(
                 })
 
     elif status == BookingStatus.CANCELLED:
-        if not (is_owner or is_renter):
+        # Only the renter can cancel their booking.
+        if not is_renter:
             raise ValidationError({
-                'user': _('Only the renter or listing owner can cancel a booking.')
+                'user': _('Only the renter can cancel a booking.')
             })
 
+        # Only pending or confirmed bookings can be cancelled.
         if locked_booking.status not in (
             BookingStatus.PENDING,
             BookingStatus.CONFIRMED,
@@ -164,14 +166,19 @@ def update_booking_status(
                 'status': _('Only pending or confirmed bookings can be cancelled.')
             })
 
-        if (
-            locked_booking.status == BookingStatus.CONFIRMED
-            and timezone.localdate() >= locked_booking.start_date
-        ):
+        # Cancellation is allowed no later than two days before check-in.
+        cancellation_deadline = (
+            locked_booking.start_date - timedelta(days=2)
+        )
+
+        if timezone.localdate() > cancellation_deadline:
             raise ValidationError({
-                'status': _('A booking cannot be cancelled on or after the start date.')
+                'status': _(
+                    'A booking cannot be cancelled less than two days before check-in.'
+                )
             })
 
+        # A rejection reason is not applicable to cancellation.
         if rejection_reason.strip():
             raise ValidationError({
                 'rejection_reason': _(
@@ -179,6 +186,7 @@ def update_booking_status(
                 )
             })
 
+        # Save who cancelled the booking and when.
         locked_booking.cancelled_at = timezone.now()
         locked_booking.cancelled_by = user
 
