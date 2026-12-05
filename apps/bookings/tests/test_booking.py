@@ -62,6 +62,7 @@ class BookingModelTests(TestCase):
         data = {
             'start_date': timezone.localdate() + timedelta(days=5),
             'end_date': timezone.localdate() + timedelta(days=10),
+            'guests_count': 2,
             'price_per_night': Decimal('100.00'),
             'status': BookingStatus.PENDING,
             'listing': self.listing,

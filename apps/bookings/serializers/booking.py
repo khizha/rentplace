@@ -173,27 +173,28 @@ class BookingStatusUpdateSerializer(serializers.ModelSerializer):
         )
 
     def validate_status(self, value):
-        """Allows only confirmation or rejection through this serializer."""
+        """Allows only confirmation, rejection or cancellation through this serializer."""
 
         allowed_statuses = (
             BookingStatus.CONFIRMED,
             BookingStatus.REJECTED,
+            BookingStatus.CANCELLED,
         )
 
         if value not in allowed_statuses:
             raise serializers.ValidationError(
-                'Only confirmation or rejection is allowed.'
+                'Only confirmation, rejection or cancellation is allowed.'
             )
 
         return value
 
     def validate(self, attrs):
-        """Validates rejection reason according to the selected status."""
+        """Validates additional data according to the selected status."""
 
         status = attrs.get('status')
-        rejection_reason = attrs.get('rejection_reason', '')
+        rejection_reason = attrs.get('rejection_reason', '').strip()
 
-        if status == BookingStatus.REJECTED and not rejection_reason.strip():
+        if status == BookingStatus.REJECTED and not rejection_reason:
             raise serializers.ValidationError(
                 {
                     'rejection_reason':
@@ -201,16 +202,21 @@ class BookingStatusUpdateSerializer(serializers.ModelSerializer):
                 }
             )
 
-        if status == BookingStatus.CONFIRMED and rejection_reason.strip():
+        if status in (
+            BookingStatus.CONFIRMED,
+            BookingStatus.CANCELLED,
+        ) and rejection_reason:
             raise serializers.ValidationError(
                 {
-                    'rejection_reason':
-                        'Rejection reason is only allowed for rejected bookings.'
+                    'rejection_reason': (
+                        'Rejection reason is not allowed '
+                        'for confirmed or cancelled bookings.'
+                    )
                 }
             )
 
         if 'rejection_reason' in attrs:
-            attrs['rejection_reason'] = rejection_reason.strip()
+            attrs['rejection_reason'] = rejection_reason
 
         return attrs
 
