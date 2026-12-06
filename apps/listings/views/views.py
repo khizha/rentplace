@@ -18,6 +18,7 @@ from apps.listings.constants.filter_and_order_constants import (
     MIN_ROOMS,
     MAX_ROOMS,
     ESTATE_TYPE,
+    ORDERING,
 )
 from apps.listings.filters.listing import ListingFilter
 
@@ -63,14 +64,14 @@ class ListingViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         """
-        Return listings filtered by the provided query parameters.
+        Return listings filtered and ordered by query parameters.
 
         Returns:
-            QuerySet: The filtered listing queryset.
+            QuerySet: The filtered and ordered listing queryset.
         """
         queryset = super().get_queryset()
 
-        return self.listing_filter.add_filters_to_query(
+        queryset = self.listing_filter.add_filters_to_query(
             queryset,
             **{
                 SEARCH: self.request.query_params.get(SEARCH, ''),
@@ -81,6 +82,11 @@ class ListingViewSet(viewsets.ModelViewSet):
                 MAX_ROOMS: self.request.query_params.get(MAX_ROOMS, ''),
                 ESTATE_TYPE: self.request.query_params.get(ESTATE_TYPE, ''),
             },
+        )
+
+        return self.listing_filter.add_sorting_to_query(
+            queryset,
+            self.request.query_params.get(ORDERING, ''),
         )
 
     def get_serializer_class(self):

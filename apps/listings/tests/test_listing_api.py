@@ -101,6 +101,13 @@ class ListingAPITests(APITestCase):
             owner=owner or self.landlord,
         )
 
+    def set_listing_created_at(self, listing, days_ago):
+        """Set a predictable creation date for ordering tests."""
+        created_at = timezone.now() - timedelta(days=days_ago)
+        Listing.objects.filter(pk=listing.pk).update(
+            created_at=created_at,
+        )
+
     def create_street(
             self,
             street_name,
@@ -583,6 +590,151 @@ class ListingAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+    def test_listing_ordering_by_price_ascending(self):
+        """Return listings ordered by price from lowest to highest."""
+        expensive_listing = self.create_listing(
+            price_per_night='300.00',
+        )
+        cheap_listing = self.create_listing(
+            price_per_night='50.00',
+        )
+        middle_listing = self.create_listing(
+            price_per_night='150.00',
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'ordering': 'price'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['id'] for item in response.data],
+            [
+                cheap_listing.pk,
+                middle_listing.pk,
+                expensive_listing.pk,
+            ],
+        )
+
+    def test_listing_ordering_by_price_descending(self):
+        """Return listings ordered by price from highest to lowest."""
+        cheap_listing = self.create_listing(
+            price_per_night='50.00',
+        )
+        expensive_listing = self.create_listing(
+            price_per_night='300.00',
+        )
+        middle_listing = self.create_listing(
+            price_per_night='150.00',
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'ordering': '-price'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['id'] for item in response.data],
+            [
+                expensive_listing.pk,
+                middle_listing.pk,
+                cheap_listing.pk,
+            ],
+        )
+
+    def test_listing_ordering_by_created_at_ascending(self):
+        """Return listings from oldest to newest."""
+        newest_listing = self.create_listing(title='Newest listing')
+        oldest_listing = self.create_listing(title='Oldest listing')
+        middle_listing = self.create_listing(title='Middle listing')
+
+        self.set_listing_created_at(newest_listing, 1)
+        self.set_listing_created_at(middle_listing, 5)
+        self.set_listing_created_at(oldest_listing, 10)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'ordering': 'created_at'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['id'] for item in response.data],
+            [
+                oldest_listing.pk,
+                middle_listing.pk,
+                newest_listing.pk,
+            ],
+        )
+
+    def test_listing_ordering_by_created_at_descending(self):
+        """Return listings from newest to oldest."""
+        oldest_listing = self.create_listing(title='Oldest listing')
+        newest_listing = self.create_listing(title='Newest listing')
+        middle_listing = self.create_listing(title='Middle listing')
+
+        self.set_listing_created_at(newest_listing, 1)
+        self.set_listing_created_at(middle_listing, 5)
+        self.set_listing_created_at(oldest_listing, 10)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'ordering': '-created_at'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['id'] for item in response.data],
+            [
+                newest_listing.pk,
+                middle_listing.pk,
+                oldest_listing.pk,
+            ],
+        )
+
+    def test_listing_ordering_defaults_to_newest_first(self):
+        """Return newest listings first when ordering is not provided."""
+        oldest_listing = self.create_listing(title='Oldest listing')
+        newest_listing = self.create_listing(title='Newest listing')
+
+        self.set_listing_created_at(newest_listing, 1)
+        self.set_listing_created_at(oldest_listing, 10)
+
+        response = self.client.get(reverse('listing-list'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['id'] for item in response.data],
+            [
+                newest_listing.pk,
+                oldest_listing.pk,
+            ],
+        )
+
+    def test_listing_ordering_ignores_invalid_value(self):
+        """Keep the default ordering when an invalid value is provided."""
+        oldest_listing = self.create_listing(title='Oldest listing')
+        newest_listing = self.create_listing(title='Newest listing')
+
+        self.set_listing_created_at(newest_listing, 1)
+        self.set_listing_created_at(oldest_listing, 10)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'ordering': 'invalid_field'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['id'] for item in response.data],
+            [
+                newest_listing.pk,
+                oldest_listing.pk,
+            ],
+        )
 
     def test_listing_filter_by_city(self):
         """Return listings matching the specified city."""

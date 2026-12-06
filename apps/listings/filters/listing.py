@@ -10,6 +10,7 @@ from apps.listings.constants.filter_and_order_constants import (
     MIN_ROOMS,
     MAX_ROOMS,
     ESTATE_TYPE,
+    ORDERING,
 )
 
 
@@ -74,3 +75,15 @@ class ListingFilter:
             )
 
         return instance
+
+    def add_sorting_to_query(self, instance, ordering=''):
+        """Apply the requested ordering to the listing queryset."""
+        ordering_fields = {
+            'price': 'price_per_night',
+            '-price': '-price_per_night',
+            'created_at': 'created_at',
+            '-created_at': '-created_at',
+        }
+
+        ordering_field = ordering_fields.get(ordering, '-created_at')
+        return instance.order_by(ordering_field)
