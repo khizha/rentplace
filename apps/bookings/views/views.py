@@ -63,10 +63,9 @@ class BookingViewSet(
     @action(detail=True, methods=['patch'], url_path='status')
     def update_status(self, request, pk=None):
         """
-               Allow the listing owner to confirm or reject a booking,
-               and the renter to cancel it.
-
-               The service layer performs the business-rule checks.
+            Allow the listing owner to confirm, reject or complete a booking,
+            and the renter to cancel it.
+            The service layer performs the business-rule checks.
         """
 
         booking = self.get_object()

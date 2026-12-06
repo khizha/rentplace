@@ -570,3 +570,134 @@ class BookingAPITests(APITestCase):
             status.HTTP_400_BAD_REQUEST,
         )
         self.assertIn('guests_count', response.data)
+
+    def test_owner_can_complete_confirmed_booking_on_checkout_date(self):
+        """Ensure owner can complete a confirmed booking on checkout date."""
+
+        booking = self.create_booking(
+            status=BookingStatus.CONFIRMED,
+            start_date=self.today - timedelta(days=5),
+            end_date=self.today,
+        )
+
+        self.client.force_authenticate(user=self.owner)
+
+        response = self.client.patch(
+            self.status_url(booking),
+            {'status': BookingStatus.COMPLETED},
+            format='json',
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+            response.data,
+        )
+        self.assertEqual(response.data['status'], BookingStatus.COMPLETED)
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, BookingStatus.COMPLETED)
+
+    def test_owner_can_complete_booking_after_checkout_date(self):
+        """Ensure owner can complete a booking after checkout date."""
+
+        booking = self.create_booking(
+            status=BookingStatus.CONFIRMED,
+            start_date=self.today - timedelta(days=7),
+            end_date=self.today - timedelta(days=2),
+        )
+
+        self.client.force_authenticate(user=self.owner)
+
+        response = self.client.patch(
+            self.status_url(booking),
+            {'status': BookingStatus.COMPLETED},
+            format='json',
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+            response.data,
+        )
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, BookingStatus.COMPLETED)
+
+    def test_owner_cannot_complete_booking_before_checkout_date(self):
+        """Ensure owner cannot complete a booking before checkout date."""
+
+        booking = self.create_booking(
+            status=BookingStatus.CONFIRMED,
+            start_date=self.today,
+            end_date=self.today + timedelta(days=1),
+        )
+
+        self.client.force_authenticate(user=self.owner)
+
+        response = self.client.patch(
+            self.status_url(booking),
+            {'status': BookingStatus.COMPLETED},
+            format='json',
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertIn('status', response.data)
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, BookingStatus.CONFIRMED)
+
+    def test_renter_cannot_complete_booking(self):
+        """Ensure renter cannot complete a confirmed booking."""
+
+        booking = self.create_booking(
+            status=BookingStatus.CONFIRMED,
+            start_date=self.today - timedelta(days=5),
+            end_date=self.today,
+        )
+
+        self.client.force_authenticate(user=self.renter)
+
+        response = self.client.patch(
+            self.status_url(booking),
+            {'status': BookingStatus.COMPLETED},
+            format='json',
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertIn('user', response.data)
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, BookingStatus.CONFIRMED)
+
+    def test_owner_cannot_complete_pending_booking(self):
+        """Ensure only confirmed bookings can be completed."""
+
+        booking = self.create_booking(
+            status=BookingStatus.PENDING,
+            start_date=self.today - timedelta(days=5),
+            end_date=self.today,
+        )
+
+        self.client.force_authenticate(user=self.owner)
+
+        response = self.client.patch(
+            self.status_url(booking),
+            {'status': BookingStatus.COMPLETED},
+            format='json',
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertIn('status', response.data)
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, BookingStatus.PENDING)

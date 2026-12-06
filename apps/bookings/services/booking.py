@@ -150,6 +150,33 @@ def update_booking_status(
                     )
                 })
 
+    elif status == BookingStatus.COMPLETED:
+        # Only the listing owner can complete a booking.
+        if not is_owner:
+            raise ValidationError({
+                'user': _('Only the listing owner can complete a booking.')
+            })
+
+        # Only confirmed bookings can be completed.
+        if locked_booking.status != BookingStatus.CONFIRMED:
+            raise ValidationError({
+                'status': _('Only confirmed bookings can be completed.')
+            })
+
+        # A booking can only be completed on or after the check-out date.
+        if timezone.localdate() < locked_booking.end_date:
+            raise ValidationError({
+                'status': _('A booking cannot be completed before the check-out date.')
+            })
+
+        # A rejection reason is not applicable to completed bookings.
+        if rejection_reason.strip():
+            raise ValidationError({
+                'rejection_reason': _(
+                    'Rejection reason cannot be provided when completing a booking.'
+                )
+            })
+
     elif status == BookingStatus.CANCELLED:
         # Only the renter can cancel their booking.
         if not is_renter:
@@ -196,7 +223,8 @@ def update_booking_status(
         })
 
     locked_booking.status = status
-    locked_booking.full_clean()
+    # Skip start_date validation when updating status, as the booking may have already started.
+    locked_booking.full_clean(exclude=['start_date'])
     locked_booking.save()
 
     return locked_booking

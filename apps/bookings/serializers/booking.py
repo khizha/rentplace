@@ -173,17 +173,18 @@ class BookingStatusUpdateSerializer(serializers.ModelSerializer):
         )
 
     def validate_status(self, value):
-        """Allows only confirmation, rejection or cancellation through this serializer."""
+        """Allows only supported booking status transitions through the API."""
 
         allowed_statuses = (
             BookingStatus.CONFIRMED,
             BookingStatus.REJECTED,
             BookingStatus.CANCELLED,
+            BookingStatus.COMPLETED,
         )
 
         if value not in allowed_statuses:
             raise serializers.ValidationError(
-                'Only confirmation, rejection or cancellation is allowed.'
+                'This booking status is not supported.'
             )
 
         return value
@@ -205,6 +206,7 @@ class BookingStatusUpdateSerializer(serializers.ModelSerializer):
         if status in (
             BookingStatus.CONFIRMED,
             BookingStatus.CANCELLED,
+            BookingStatus.COMPLETED,
         ) and rejection_reason:
             raise serializers.ValidationError(
                 {

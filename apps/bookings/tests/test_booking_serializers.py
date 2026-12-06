@@ -569,15 +569,6 @@ class BookingStatusUpdateSerializerTests(TestCase):
 
         self.assertTrue(serializer.is_valid(), serializer.errors)
 
-    def test_serializer_rejects_completed_status(self):
-        """Ensure completion cannot be performed through the status serializer."""
-        serializer = BookingStatusUpdateSerializer(
-            data={'status': BookingStatus.COMPLETED},
-        )
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn('status', serializer.errors)
-
     def test_serializer_confirms_booking_through_service(self):
         """Ensure the serializer confirms a booking through the service."""
 
