@@ -10,6 +10,8 @@ from apps.reviews.serializers.review import (
     ReviewCreateSerializer,
     ReviewListSerializer,
 )
+from apps.listings.models import Listing
+from apps.reviews.models import Review
 
 
 class ReviewCreateView(generics.GenericAPIView):
@@ -44,4 +46,28 @@ class ReviewCreateView(generics.GenericAPIView):
         return Response(
             response_serializer.data,
             status=status.HTTP_201_CREATED,
+        )
+
+
+class ListingReviewListView(generics.ListAPIView):
+    """
+    API endpoint for retrieving reviews for a listing.
+    """
+
+    serializer_class = ReviewListSerializer
+    permission_classes = []
+
+    def get_queryset(self):
+        listing_id = self.kwargs['listing_id']
+
+        get_object_or_404(
+            Listing,
+            pk=listing_id,
+        )
+
+        return (
+            Review.objects
+            .filter(booking__listing_id=listing_id)
+            .select_related('booking', 'booking__renter')
+            .order_by('-created_at')
         )

@@ -201,3 +201,76 @@ class ReviewCreateAPITests(TestCase):
             status.HTTP_404_NOT_FOUND,
         )
         self.assertEqual(Review.objects.count(), 0)
+
+
+    def test_list_reviews_for_listing(self):
+        """Ensure all reviews for a listing are returned."""
+        today = timezone.localdate()
+
+        second_booking = Booking.objects.create(
+            listing=self.listing,
+            renter=self.other_user,
+            start_date=today - timedelta(days=20),
+            end_date=today - timedelta(days=15),
+            price_per_night=Decimal('120.00'),
+            guests_count=1,
+            status=BookingStatus.COMPLETED,
+        )
+
+        Review.objects.create(
+            booking=self.booking,
+            rating=5,
+            comment='Excellent apartment.',
+        )
+        Review.objects.create(
+            booking=second_booking,
+            rating=4,
+            comment='Very good apartment.',
+        )
+
+        url = reverse(
+            'listing-review-list',
+            kwargs={'listing_id': self.listing.pk},
+        )
+
+        response = self.client.get(url)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+        self.assertEqual(len(response.data), 2)
+        self.assertEqual(
+            {item['rating'] for item in response.data},
+            {4, 5},
+        )
+
+    def test_list_reviews_returns_empty_list(self):
+        """Ensure an empty list is returned when listing has no reviews."""
+        url = reverse(
+            'listing-review-list',
+            kwargs={'listing_id': self.listing.pk},
+        )
+
+        response = self.client.get(url)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+        self.assertEqual(response.data, [])
+
+    def test_list_reviews_for_nonexistent_listing_returns_404(self):
+        """Ensure a nonexistent listing returns 404."""
+        url = reverse(
+            'listing-review-list',
+            kwargs={'listing_id': 999999},
+        )
+
+        response = self.client.get(url)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
