@@ -17,6 +17,7 @@ from apps.listings.constants.filter_and_order_constants import (
     LOCATION,
     MIN_ROOMS,
     MAX_ROOMS,
+    ESTATE_TYPE,
 )
 from apps.listings.filters.listing import ListingFilter
 
@@ -78,6 +79,7 @@ class ListingViewSet(viewsets.ModelViewSet):
                 LOCATION: self.request.query_params.get(LOCATION, ''),
                 MIN_ROOMS: self.request.query_params.get(MIN_ROOMS, ''),
                 MAX_ROOMS: self.request.query_params.get(MAX_ROOMS, ''),
+                ESTATE_TYPE: self.request.query_params.get(ESTATE_TYPE, ''),
             },
         )
 

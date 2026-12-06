@@ -9,6 +9,7 @@ from apps.listings.constants.filter_and_order_constants import (
     LOCATION,
     MIN_ROOMS,
     MAX_ROOMS,
+    ESTATE_TYPE,
 )
 
 
@@ -32,6 +33,7 @@ class ListingFilter:
         location = kwargs.pop(LOCATION, '')
         min_rooms = kwargs.pop(MIN_ROOMS, '')
         max_rooms = kwargs.pop(MAX_ROOMS, '')
+        estate_type = kwargs.pop(ESTATE_TYPE, '')
 
         if search:
             instance = instance.filter(
@@ -64,6 +66,11 @@ class ListingFilter:
         if max_rooms not in (None, ''):
             instance = instance.filter(
                 rooms__lte=max_rooms,
+            )
+
+        if estate_type:
+            instance = instance.filter(
+                estate_type=estate_type,
             )
 
         return instance

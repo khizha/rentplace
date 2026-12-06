@@ -84,6 +84,7 @@ class ListingAPITests(APITestCase):
             description='A comfortable apartment.',
             price_per_night='100.00',
             rooms=2,
+            estate_type=EstateType.APARTMENT,
     ):
         """Create a listing directly for permission and retrieval tests."""
         return Listing.objects.create(
@@ -95,7 +96,7 @@ class ListingAPITests(APITestCase):
             rooms=rooms,
             beds=2,
             bathrooms=1,
-            estate_type=EstateType.APARTMENT,
+            estate_type=estate_type,
             max_guests=4,
             owner=owner or self.landlord,
         )
@@ -514,6 +515,68 @@ class ListingAPITests(APITestCase):
             {
                 'min_rooms': '2',
                 'max_rooms': '2',
+            },
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+    def test_listing_filter_by_estate_type(self):
+        """Return listings matching the specified estate type."""
+        matching_listing = self.create_listing(
+            estate_type=EstateType.HOUSE,
+        )
+        self.create_listing(
+            estate_type=EstateType.APARTMENT,
+        )
+        self.create_listing(
+            estate_type=EstateType.ROOM,
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'estate_type': EstateType.HOUSE},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+    def test_listing_filter_by_estate_type_returns_empty_list_when_no_match(self):
+        """Return an empty list when no listing matches the estate type."""
+        self.create_listing(
+            estate_type=EstateType.APARTMENT,
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'estate_type': EstateType.STUDIO},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 0)
+
+    def test_listing_filter_by_estate_type_combined_with_price(self):
+        """Combine estate type filtering with the maximum price filter."""
+        matching_listing = self.create_listing(
+            estate_type=EstateType.HOUSE,
+            price_per_night='100.00',
+        )
+        self.create_listing(
+            estate_type=EstateType.HOUSE,
+            price_per_night='200.00',
+        )
+        self.create_listing(
+            estate_type=EstateType.APARTMENT,
+            price_per_night='100.00',
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {
+                'estate_type': EstateType.HOUSE,
+                'max_price': '150',
             },
         )
 
