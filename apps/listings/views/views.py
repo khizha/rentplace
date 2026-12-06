@@ -10,6 +10,8 @@ from apps.listings.serializers.listing import (
     ListingListSerializer,
     ListingUpdateSerializer,
 )
+from apps.listings.constants.filter_and_order_constants import SEARCH
+from apps.listings.filters.listing import ListingFilter
 
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import action
@@ -48,6 +50,24 @@ class ListingViewSet(viewsets.ModelViewSet):
     )
 
     permission_classes = [IsLandlordOrReadOnly]
+
+    listing_filter = ListingFilter()
+
+    def get_queryset(self):
+        """
+        Return listings filtered by the provided query parameters.
+
+        Returns:
+            QuerySet: The listing queryset, optionally filtered by search.
+        """
+        queryset = super().get_queryset()
+
+        return self.listing_filter.add_filters_to_query(
+            queryset,
+            **{
+                SEARCH: self.request.query_params.get(SEARCH, ''),
+            },
+        )
 
     def get_serializer_class(self):
         # Select the appropriate serializer depending on the current ViewSet action.
