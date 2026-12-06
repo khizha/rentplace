@@ -10,7 +10,11 @@ from apps.listings.serializers.listing import (
     ListingListSerializer,
     ListingUpdateSerializer,
 )
-from apps.listings.constants.filter_and_order_constants import SEARCH
+from apps.listings.constants.filter_and_order_constants import (
+    SEARCH,
+    MIN_PRICE,
+    MAX_PRICE,
+)
 from apps.listings.filters.listing import ListingFilter
 
 from django.shortcuts import get_object_or_404
@@ -58,7 +62,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         Return listings filtered by the provided query parameters.
 
         Returns:
-            QuerySet: The listing queryset, optionally filtered by search.
+            QuerySet: The filtered listing queryset.
         """
         queryset = super().get_queryset()
 
@@ -66,6 +70,8 @@ class ListingViewSet(viewsets.ModelViewSet):
             queryset,
             **{
                 SEARCH: self.request.query_params.get(SEARCH, ''),
+                MIN_PRICE: self.request.query_params.get(MIN_PRICE, ''),
+                MAX_PRICE: self.request.query_params.get(MAX_PRICE, ''),
             },
         )
 

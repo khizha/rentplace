@@ -1,28 +1,46 @@
+"""Filtering and searching utilities for listings."""
+
 from django.db.models import Q
 
-from apps.listings.constants.filter_and_order_constants import SEARCH
+from apps.listings.constants.filter_and_order_constants import (
+    SEARCH,
+    MIN_PRICE,
+    MAX_PRICE,
+)
 
 
 class ListingFilter:
-    """Apply search filters to the listing queryset."""
+    """Apply search and price filters to the listing queryset."""
 
     def add_filters_to_query(self, instance, **kwargs):
         """
-        Filter listings by search text in title or description.
+        Apply search and price filters to listings.
 
         Args:
             instance: The original listing queryset.
-            **kwargs: Filter parameters, including the search query.
+            **kwargs: Search and price filter parameters.
 
         Returns:
-            QuerySet: The filtered or original listing queryset.
+            QuerySet: The filtered listing queryset.
         """
         search = kwargs.pop(SEARCH, '')
+        min_price = kwargs.pop(MIN_PRICE, '')
+        max_price = kwargs.pop(MAX_PRICE, '')
 
         if search:
-            return instance.filter(
+            instance = instance.filter(
                 Q(title__icontains=search)
                 | Q(description__icontains=search)
+            )
+
+        if min_price not in (None, ''):
+            instance = instance.filter(
+                price_per_night__gte=min_price,
+            )
+
+        if max_price not in (None, ''):
+            instance = instance.filter(
+                price_per_night__lte=max_price,
             )
 
         return instance

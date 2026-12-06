@@ -28,6 +28,7 @@ class ListingAPITests(APITestCase):
     """Tests for listing API endpoints and access permissions."""
 
     def setUp(self):
+        """Create users, roles, location data, and default listing data."""
         # Create a landlord and assign the Landlord role.
         self.landlord = User.objects.create_user(
             username='landlord',
@@ -80,6 +81,7 @@ class ListingAPITests(APITestCase):
             owner=None,
             title='Cozy apartment',
             description='A comfortable apartment.',
+            price_per_night='100.00',
     ):
         """Create a listing directly for permission and retrieval tests."""
         return Listing.objects.create(
@@ -87,7 +89,7 @@ class ListingAPITests(APITestCase):
             description=description,
             street=self.street,
             house_number='10',
-            price_per_night='100.00',
+            price_per_night=price_per_night,
             rooms=2,
             beds=2,
             bathrooms=1,
@@ -384,99 +386,154 @@ class ListingAPITests(APITestCase):
         self.assertIsNone(response.data['average_rating'])
 
 
-def test_listing_search_finds_by_title(self):
-    """Search returns listings matching the title."""
-    matching_listing = self.create_listing(
-        title='Sunny apartment',
-        description='A comfortable place.',
-    )
-    self.create_listing(
-        title='Quiet house',
-        description='A house in the countryside.',
-    )
+    def test_listing_filter_by_min_price(self):
+        """Return listings with prices greater than or equal to min_price."""
+        cheap_listing = self.create_listing(price_per_night='50.00')
+        matching_listing = self.create_listing(price_per_night='100.00')
+        self.create_listing(price_per_night='150.00')
 
-    response = self.client.get(
-        reverse('listing-list'),
-        {'search': 'sunny'},
-    )
+        response = self.client.get(
+            reverse('listing-list'),
+            {'min_price': '100'},
+        )
 
-    self.assertEqual(response.status_code, status.HTTP_200_OK)
-    self.assertEqual(len(response.data), 1)
-    self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        returned_ids = {item['id'] for item in response.data}
 
+        self.assertIn(matching_listing.pk, returned_ids)
+        self.assertNotIn(cheap_listing.pk, returned_ids)
+        self.assertEqual(len(returned_ids), 2)
 
-def test_listing_search_finds_by_description(self):
-    """Search returns listings matching the description."""
-    matching_listing = self.create_listing(
-        title='Sunny apartment',
-        description='Beautiful view of the mountains.',
-    )
-    self.create_listing(
-        title='Quiet house',
-        description='A house in the countryside.',
-    )
+    def test_listing_filter_by_max_price(self):
+        """Return listings with prices less than or equal to max_price."""
+        matching_listing = self.create_listing(price_per_night='50.00')
+        self.create_listing(price_per_night='100.00')
+        expensive_listing = self.create_listing(price_per_night='150.00')
 
-    response = self.client.get(
-        reverse('listing-list'),
-        {'search': 'mountains'},
-    )
+        response = self.client.get(
+            reverse('listing-list'),
+            {'max_price': '100'},
+        )
 
-    self.assertEqual(response.status_code, status.HTTP_200_OK)
-    self.assertEqual(len(response.data), 1)
-    self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        returned_ids = {item['id'] for item in response.data}
 
+        self.assertIn(matching_listing.pk, returned_ids)
+        self.assertNotIn(expensive_listing.pk, returned_ids)
+        self.assertEqual(len(returned_ids), 2)
 
-def test_listing_search_is_case_insensitive(self):
-    """Search is case-insensitive."""
-    matching_listing = self.create_listing(
-        title='Sunny apartment',
-        description='A comfortable place.',
-    )
+    def test_listing_filter_by_price_range(self):
+        """Return listings within the specified minimum and maximum price."""
+        self.create_listing(price_per_night='50.00')
+        matching_listing = self.create_listing(price_per_night='100.00')
+        self.create_listing(price_per_night='150.00')
 
-    response = self.client.get(
-        reverse('listing-list'),
-        {'search': 'SUNNY'},
-    )
+        response = self.client.get(
+            reverse('listing-list'),
+            {
+                'min_price': '75',
+                'max_price': '125',
+            },
+        )
 
-    self.assertEqual(response.status_code, status.HTTP_200_OK)
-    self.assertEqual(len(response.data), 1)
-    self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
 
 
-def test_listing_search_returns_empty_list_when_no_match(self):
-    """Search returns an empty list when nothing matches."""
-    self.create_listing()
+    def test_listing_search_finds_by_title(self):
+        """Search returns listings matching the title."""
+        matching_listing = self.create_listing(
+            title='Sunny apartment',
+            description='A comfortable place.',
+        )
+        self.create_listing(
+            title='Quiet house',
+            description='A house in the countryside.',
+        )
 
-    response = self.client.get(
-        reverse('listing-list'),
-        {'search': 'nonexistent'},
-    )
+        response = self.client.get(
+            reverse('listing-list'),
+            {'search': 'sunny'},
+        )
 
-    self.assertEqual(response.status_code, status.HTTP_200_OK)
-    self.assertEqual(len(response.data), 0)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
 
 
-def test_listing_list_without_search_returns_all_listings(self):
-    """Listing list returns all active listings without search."""
-    first_listing = self.create_listing(
-        title='Sunny apartment',
-        description='A comfortable place.',
-    )
-    second_listing = self.create_listing(
-        title='Quiet house',
-        description='A house in the countryside.',
-    )
+    def test_listing_search_finds_by_description(self):
+        """Search returns listings matching the description."""
+        matching_listing = self.create_listing(
+            title='Sunny apartment',
+            description='Beautiful view of the mountains.',
+        )
+        self.create_listing(
+            title='Quiet house',
+            description='A house in the countryside.',
+        )
 
-    response = self.client.get(reverse('listing-list'))
+        response = self.client.get(
+            reverse('listing-list'),
+            {'search': 'mountains'},
+        )
 
-    self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
 
-    returned_ids = {
-        item['id']
-        for item in response.data
-    }
 
-    self.assertEqual(
-        returned_ids,
-        {first_listing.pk, second_listing.pk},
-    )
+    def test_listing_search_is_case_insensitive(self):
+        """Search is case-insensitive."""
+        matching_listing = self.create_listing(
+            title='Sunny apartment',
+            description='A comfortable place.',
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'search': 'SUNNY'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+
+    def test_listing_search_returns_empty_list_when_no_match(self):
+        """Search returns an empty list when nothing matches."""
+        self.create_listing()
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'search': 'nonexistent'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 0)
+
+
+    def test_listing_list_without_search_returns_all_listings(self):
+        """Listing list returns all active listings without search."""
+        first_listing = self.create_listing(
+            title='Sunny apartment',
+            description='A comfortable place.',
+        )
+        second_listing = self.create_listing(
+            title='Quiet house',
+            description='A house in the countryside.',
+        )
+
+        response = self.client.get(reverse('listing-list'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        returned_ids = {
+            item['id']
+            for item in response.data
+        }
+
+        self.assertEqual(
+            returned_ids,
+            {first_listing.pk, second_listing.pk},
+        )
