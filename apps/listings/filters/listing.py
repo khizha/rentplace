@@ -6,19 +6,20 @@ from apps.listings.constants.filter_and_order_constants import (
     SEARCH,
     MIN_PRICE,
     MAX_PRICE,
+    LOCATION,
 )
 
 
 class ListingFilter:
-    """Apply search and price filters to the listing queryset."""
+    """Apply search, price, and location filters to the listing queryset."""
 
     def add_filters_to_query(self, instance, **kwargs):
         """
-        Apply search and price filters to listings.
+        Apply search, price, and location filters to listings.
 
         Args:
             instance: The original listing queryset.
-            **kwargs: Search and price filter parameters.
+            **kwargs: Search, price, and location filter parameters.
 
         Returns:
             QuerySet: The filtered listing queryset.
@@ -26,6 +27,7 @@ class ListingFilter:
         search = kwargs.pop(SEARCH, '')
         min_price = kwargs.pop(MIN_PRICE, '')
         max_price = kwargs.pop(MAX_PRICE, '')
+        location = kwargs.pop(LOCATION, '')
 
         if search:
             instance = instance.filter(
@@ -41,6 +43,13 @@ class ListingFilter:
         if max_price not in (None, ''):
             instance = instance.filter(
                 price_per_night__lte=max_price,
+            )
+
+        if location:
+            instance = instance.filter(
+                Q(street__district__city__name__icontains=location)
+                | Q(street__district__name__icontains=location)
+                | Q(street__district__city__land__name__icontains=location)
             )
 
         return instance

@@ -54,7 +54,7 @@ class ListingAPITests(APITestCase):
         )
 
         # Create the location required by the Listing model.
-        land = Land.objects.create(name='Germany')
+        land = Land.objects.create(name='Nordrhein-Westfalen')
         city = City.objects.create(name='Bonn', land=land)
         district = District.objects.create(name='Center', city=city)
         self.street = Street.objects.create(
@@ -79,6 +79,7 @@ class ListingAPITests(APITestCase):
     def create_listing(
             self,
             owner=None,
+            street=None,
             title='Cozy apartment',
             description='A comfortable apartment.',
             price_per_night='100.00',
@@ -87,7 +88,7 @@ class ListingAPITests(APITestCase):
         return Listing.objects.create(
             title=title,
             description=description,
-            street=self.street,
+            street=street or self.street,
             house_number='10',
             price_per_night=price_per_night,
             rooms=2,
@@ -96,6 +97,31 @@ class ListingAPITests(APITestCase):
             estate_type=EstateType.APARTMENT,
             max_guests=4,
             owner=owner or self.landlord,
+        )
+
+    def create_street(
+            self,
+            street_name,
+            district_name,
+            city_name,
+            land_name,
+    ):
+        """Create a street with its related district, city, and land."""
+        land, _ = Land.objects.get_or_create(name=land_name)
+
+        city, _ = City.objects.get_or_create(
+            name=city_name,
+            land=land,
+        )
+
+        district, _ = District.objects.get_or_create(
+            name=district_name,
+            city=city,
+        )
+
+        return Street.objects.create(
+            name=street_name,
+            district=district,
         )
 
     def create_review_for_listing(self, listing, rating):
@@ -433,6 +459,102 @@ class ListingAPITests(APITestCase):
             {
                 'min_price': '75',
                 'max_price': '125',
+            },
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+    def test_listing_filter_by_city(self):
+        """Return listings matching the specified city."""
+        matching_listing = self.create_listing()
+
+        other_street = self.create_street(
+            street_name='Cologne Street',
+            district_name='Old Town',
+            city_name='Cologne',
+            land_name='Nordrhein-Westfalen',
+        )
+        self.create_listing(street=other_street)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'location': 'Bonn'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+    def test_listing_filter_by_district(self):
+        """Return listings matching the specified district."""
+        matching_listing = self.create_listing()
+
+        other_street = self.create_street(
+            street_name='Other Street',
+            district_name='Beuel',
+            city_name='Bonn',
+            land_name='Nordrhein-Westfalen',
+        )
+        self.create_listing(street=other_street)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'location': 'Center'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+    def test_listing_filter_by_land(self):
+        """Return listings matching the specified land."""
+        matching_listing = self.create_listing()
+
+        other_street = self.create_street(
+            street_name='Munich Street',
+            district_name='Altstadt',
+            city_name='Munich',
+            land_name='Bayern',
+        )
+        self.create_listing(street=other_street)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'location': 'Nordrhein-Westfalen'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+    def test_listing_filter_by_location_returns_empty_list_when_no_match(self):
+        """Return an empty list when no listing matches the location."""
+        self.create_listing()
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'location': 'Berlin'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 0)
+
+    def test_listing_filter_by_location_combined_with_price(self):
+        """Combine location filtering with the maximum price filter."""
+        matching_listing = self.create_listing(
+            price_per_night='100.00',
+        )
+        self.create_listing(
+            price_per_night='200.00',
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {
+                'location': 'Bonn',
+                'max_price': '150',
             },
         )
 
