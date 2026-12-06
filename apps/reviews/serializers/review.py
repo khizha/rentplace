@@ -1,9 +1,9 @@
-from django.utils import timezone
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 from rest_framework import serializers
 
 from apps.reviews.models import Review
-from apps.bookings.choices.booking_status import BookingStatus
+from apps.reviews.services.review import validate_review_eligibility
 
 class ReviewCreateSerializer(serializers.ModelSerializer):
     """Serializes review creation."""
@@ -25,28 +25,17 @@ class ReviewCreateSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
+        """Validates whether the user is eligible to create a review."""
         booking = self.context['booking']
         user = self.context['request'].user
 
-        if booking.renter != user:
-            raise serializers.ValidationError(
-                'You can only review your own bookings.'
+        try:
+            validate_review_eligibility(
+                booking=booking,
+                user=user,
             )
-
-        if booking.status != BookingStatus.COMPLETED:
-            raise serializers.ValidationError(
-                'You can only review completed bookings.'
-            )
-
-        if booking.end_date > timezone.localdate():
-            raise serializers.ValidationError(
-                'You can only review bookings after the stay has ended.'
-            )
-
-        if Review.objects.filter(booking=booking).exists():
-            raise serializers.ValidationError(
-                'A review for this booking already exists.'
-            )
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
 
         return attrs
 
