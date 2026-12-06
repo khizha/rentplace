@@ -15,6 +15,8 @@ from apps.listings.constants.filter_and_order_constants import (
     MIN_PRICE,
     MAX_PRICE,
     LOCATION,
+    MIN_ROOMS,
+    MAX_ROOMS,
 )
 from apps.listings.filters.listing import ListingFilter
 
@@ -74,6 +76,8 @@ class ListingViewSet(viewsets.ModelViewSet):
                 MIN_PRICE: self.request.query_params.get(MIN_PRICE, ''),
                 MAX_PRICE: self.request.query_params.get(MAX_PRICE, ''),
                 LOCATION: self.request.query_params.get(LOCATION, ''),
+                MIN_ROOMS: self.request.query_params.get(MIN_ROOMS, ''),
+                MAX_ROOMS: self.request.query_params.get(MAX_ROOMS, ''),
             },
         )
 

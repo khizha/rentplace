@@ -83,6 +83,7 @@ class ListingAPITests(APITestCase):
             title='Cozy apartment',
             description='A comfortable apartment.',
             price_per_night='100.00',
+            rooms=2,
     ):
         """Create a listing directly for permission and retrieval tests."""
         return Listing.objects.create(
@@ -91,7 +92,7 @@ class ListingAPITests(APITestCase):
             street=street or self.street,
             house_number='10',
             price_per_night=price_per_night,
-            rooms=2,
+            rooms=rooms,
             beds=2,
             bathrooms=1,
             estate_type=EstateType.APARTMENT,
@@ -459,6 +460,60 @@ class ListingAPITests(APITestCase):
             {
                 'min_price': '75',
                 'max_price': '125',
+            },
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+
+    def test_listing_filter_by_min_rooms(self):
+        """Return listings with rooms greater than or equal to min_rooms."""
+        one_room_listing = self.create_listing(rooms=1)
+        matching_listing = self.create_listing(rooms=2)
+        self.create_listing(rooms=3)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'min_rooms': '2'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        returned_ids = {item['id'] for item in response.data}
+
+        self.assertIn(matching_listing.pk, returned_ids)
+        self.assertNotIn(one_room_listing.pk, returned_ids)
+        self.assertEqual(len(returned_ids), 2)
+
+    def test_listing_filter_by_max_rooms(self):
+        """Return listings with rooms less than or equal to max_rooms."""
+        matching_listing = self.create_listing(rooms=1)
+        self.create_listing(rooms=2)
+        three_room_listing = self.create_listing(rooms=3)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'max_rooms': '2'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        returned_ids = {item['id'] for item in response.data}
+
+        self.assertIn(matching_listing.pk, returned_ids)
+        self.assertNotIn(three_room_listing.pk, returned_ids)
+        self.assertEqual(len(returned_ids), 2)
+
+    def test_listing_filter_by_rooms_range(self):
+        """Return listings within the specified minimum and maximum rooms."""
+        self.create_listing(rooms=1)
+        matching_listing = self.create_listing(rooms=2)
+        self.create_listing(rooms=3)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {
+                'min_rooms': '2',
+                'max_rooms': '2',
             },
         )
 

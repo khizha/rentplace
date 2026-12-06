@@ -7,6 +7,8 @@ from apps.listings.constants.filter_and_order_constants import (
     MIN_PRICE,
     MAX_PRICE,
     LOCATION,
+    MIN_ROOMS,
+    MAX_ROOMS,
 )
 
 
@@ -28,6 +30,8 @@ class ListingFilter:
         min_price = kwargs.pop(MIN_PRICE, '')
         max_price = kwargs.pop(MAX_PRICE, '')
         location = kwargs.pop(LOCATION, '')
+        min_rooms = kwargs.pop(MIN_ROOMS, '')
+        max_rooms = kwargs.pop(MAX_ROOMS, '')
 
         if search:
             instance = instance.filter(
@@ -50,6 +54,16 @@ class ListingFilter:
                 Q(street__district__city__name__icontains=location)
                 | Q(street__district__name__icontains=location)
                 | Q(street__district__city__land__name__icontains=location)
+            )
+
+        if min_rooms not in (None, ''):
+            instance = instance.filter(
+                rooms__gte=min_rooms,
+            )
+
+        if max_rooms not in (None, ''):
+            instance = instance.filter(
+                rooms__lte=max_rooms,
             )
 
         return instance
