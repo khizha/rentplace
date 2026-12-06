@@ -78,6 +78,7 @@ class ReviewCreateSerializerTests(TestCase):
             start_date=today - timedelta(days=10),
             end_date=today - timedelta(days=5),
             price_per_night=Decimal('120.00'),
+            guests_count=1,
             status=BookingStatus.COMPLETED,
         )
 
@@ -237,6 +238,7 @@ class ReviewListSerializerTests(TestCase):
             start_date=timezone.localdate() - timedelta(days=10),
             end_date=timezone.localdate() - timedelta(days=5),
             price_per_night=Decimal('120.00'),
+            guests_count=1,
             status=BookingStatus.COMPLETED,
         )
 
