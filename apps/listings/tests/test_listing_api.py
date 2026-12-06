@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.utils import timezone
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -5,6 +8,9 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 from rest_framework.reverse import reverse
 
+from apps.bookings.choices.booking_status import BookingStatus
+from apps.bookings.models import Booking
+from apps.reviews.models import Review
 from apps.listings.choices.estate_type import EstateType
 from apps.listings.models import (
     City,
@@ -83,6 +89,26 @@ class ListingAPITests(APITestCase):
             estate_type=EstateType.APARTMENT,
             max_guests=4,
             owner=owner or self.landlord,
+        )
+
+    def create_review_for_listing(self, listing, rating):
+        """Create a completed booking and its review for a listing."""
+        today = timezone.localdate()
+
+        booking = Booking.objects.create(
+            listing=listing,
+            renter=self.tenant,
+            start_date=today - timedelta(days=10),
+            end_date=today - timedelta(days=5),
+            price_per_night='100.00',
+            guests_count=1,
+            status=BookingStatus.COMPLETED,
+        )
+
+        return Review.objects.create(
+            booking=booking,
+            rating=rating,
+            comment='Test review.',
         )
 
     def test_listing_list_is_available_without_authentication(self):
@@ -309,3 +335,45 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+
+    def test_listing_detail_includes_average_rating(self):
+        """Listing detail returns the average rating."""
+        listing = self.create_listing()
+
+        self.create_review_for_listing(listing, 5)
+        self.create_review_for_listing(listing, 4)
+
+        response = self.client.get(
+            reverse('listing-detail', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['average_rating'], 4.5)
+
+    def test_listing_list_includes_average_rating(self):
+        """Listing list returns the average rating."""
+        listing = self.create_listing()
+
+        self.create_review_for_listing(listing, 3)
+
+        response = self.client.get(reverse('listing-list'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        listing_data = next(
+            item for item in response.data
+            if item['id'] == listing.pk
+        )
+
+        self.assertEqual(listing_data['average_rating'], 3.0)
+
+    def test_listing_without_reviews_has_null_average_rating(self):
+        """Listing without reviews has no average rating."""
+        listing = self.create_listing()
+
+        response = self.client.get(
+            reverse('listing-detail', kwargs={'pk': listing.pk})
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data['average_rating'])

@@ -88,6 +88,10 @@ class ListingUpdateSerializer(serializers.ModelSerializer):
 class ListingDetailSerializer(serializers.ModelSerializer):
     """Serializes detailed listing information."""
 
+    average_rating = serializers.FloatField(
+        read_only=True,
+        allow_null=True,
+    )
     street = serializers.StringRelatedField()
     owner = serializers.StringRelatedField()
     features = FeaturesSerializer(read_only=True, allow_null=True)
@@ -111,6 +115,7 @@ class ListingDetailSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
             'features',
+            'average_rating',
         )
         read_only_fields = fields
 
@@ -128,6 +133,10 @@ class ListingStatusSerializer(serializers.ModelSerializer):
 class ListingListSerializer(serializers.ModelSerializer):
     """Serializes compact listing information."""
 
+    average_rating = serializers.FloatField(
+        read_only=True,
+        allow_null=True,
+    )
     location = serializers.StringRelatedField(source='street')
     property_type = serializers.CharField(source='estate_type', read_only=True)
 
@@ -142,4 +151,5 @@ class ListingListSerializer(serializers.ModelSerializer):
             'property_type',
             'is_active',
             'created_at',
+            'average_rating',
         )

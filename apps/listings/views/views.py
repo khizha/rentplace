@@ -1,3 +1,5 @@
+from django.db.models import Avg, Q
+
 from rest_framework import viewsets
 
 from apps.listings.models import Listing
@@ -30,6 +32,14 @@ class ListingViewSet(viewsets.ModelViewSet):
             'street',
             'street__district',
             'street__district__city',
+        )
+        .annotate(
+            average_rating=Avg(
+                'bookings__review__rating',
+                filter=Q(
+                    bookings__review__deleted_at__isnull=True,
+                ),
+            ),
         )
         # prefetch_related() fetches related objects in a separate query
         # and joins them in Python. Used to reverse ForeignKey and
