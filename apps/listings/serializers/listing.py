@@ -145,6 +145,7 @@ class ListingListSerializer(serializers.ModelSerializer):
         fields = (
             'id',
             'title',
+            'description',
             'location',
             'price_per_night',
             'rooms',
