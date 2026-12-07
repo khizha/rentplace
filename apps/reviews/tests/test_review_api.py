@@ -239,9 +239,9 @@ class ReviewCreateAPITests(TestCase):
             response.status_code,
             status.HTTP_200_OK,
         )
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data['results']), 2)
         self.assertEqual(
-            {item['rating'] for item in response.data},
+            {item['rating'] for item in response.data['results']},
             {4, 5},
         )
 
@@ -258,7 +258,7 @@ class ReviewCreateAPITests(TestCase):
             response.status_code,
             status.HTTP_200_OK,
         )
-        self.assertEqual(response.data, [])
+        self.assertEqual(response.data['results'], [])
 
     def test_list_reviews_for_nonexistent_listing_returns_404(self):
         """Ensure a nonexistent listing returns 404."""

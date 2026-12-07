@@ -266,7 +266,7 @@ class ListingAPITests(APITestCase):
         response = self.client.get(reverse('listing-list'))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data['results']), 0)
 
     def test_listing_owner_can_restore_deleted_listing(self):
         """The listing owner can restore their soft-deleted listing."""
@@ -403,7 +403,7 @@ class ListingAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         listing_data = next(
-            item for item in response.data
+            item for item in response.data['results']
             if item['id'] == listing.pk
         )
 
@@ -433,7 +433,7 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        returned_ids = {item['id'] for item in response.data}
+        returned_ids = {item['id'] for item in response.data['results']}
 
         self.assertIn(matching_listing.pk, returned_ids)
         self.assertNotIn(cheap_listing.pk, returned_ids)
@@ -451,7 +451,7 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        returned_ids = {item['id'] for item in response.data}
+        returned_ids = {item['id'] for item in response.data['results']}
 
         self.assertIn(matching_listing.pk, returned_ids)
         self.assertNotIn(expensive_listing.pk, returned_ids)
@@ -472,8 +472,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
     def test_listing_filter_by_min_rooms(self):
         """Return listings with rooms greater than or equal to min_rooms."""
@@ -487,7 +487,7 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        returned_ids = {item['id'] for item in response.data}
+        returned_ids = {item['id'] for item in response.data['results']}
 
         self.assertIn(matching_listing.pk, returned_ids)
         self.assertNotIn(one_room_listing.pk, returned_ids)
@@ -505,7 +505,7 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        returned_ids = {item['id'] for item in response.data}
+        returned_ids = {item['id'] for item in response.data['results']}
 
         self.assertIn(matching_listing.pk, returned_ids)
         self.assertNotIn(three_room_listing.pk, returned_ids)
@@ -526,8 +526,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
     def test_listing_filter_by_estate_type(self):
         """Return listings matching the specified estate type."""
@@ -547,8 +547,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
     def test_listing_filter_by_estate_type_returns_empty_list_when_no_match(self):
         """Return an empty list when no listing matches the estate type."""
@@ -562,7 +562,7 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data['results']), 0)
 
     def test_listing_filter_by_estate_type_combined_with_price(self):
         """Combine estate type filtering with the maximum price filter."""
@@ -588,8 +588,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
     def test_listing_ordering_by_price_ascending(self):
         """Return listings ordered by price from lowest to highest."""
@@ -610,7 +610,7 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
-            [item['id'] for item in response.data],
+            [item['id'] for item in response.data['results']],
             [
                 cheap_listing.pk,
                 middle_listing.pk,
@@ -637,7 +637,7 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
-            [item['id'] for item in response.data],
+            [item['id'] for item in response.data['results']],
             [
                 expensive_listing.pk,
                 middle_listing.pk,
@@ -662,7 +662,7 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
-            [item['id'] for item in response.data],
+            [item['id'] for item in response.data['results']],
             [
                 oldest_listing.pk,
                 middle_listing.pk,
@@ -687,7 +687,7 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
-            [item['id'] for item in response.data],
+            [item['id'] for item in response.data['results']],
             [
                 newest_listing.pk,
                 middle_listing.pk,
@@ -707,7 +707,7 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
-            [item['id'] for item in response.data],
+            [item['id'] for item in response.data['results']],
             [
                 newest_listing.pk,
                 oldest_listing.pk,
@@ -729,7 +729,7 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
-            [item['id'] for item in response.data],
+            [item['id'] for item in response.data['results']],
             [
                 newest_listing.pk,
                 oldest_listing.pk,
@@ -754,8 +754,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
     def test_listing_filter_by_district(self):
         """Return listings matching the specified district."""
@@ -775,8 +775,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
     def test_listing_filter_by_land(self):
         """Return listings matching the specified land."""
@@ -796,8 +796,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
     def test_listing_filter_by_location_returns_empty_list_when_no_match(self):
         """Return an empty list when no listing matches the location."""
@@ -809,7 +809,7 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data['results']), 0)
 
     def test_listing_filter_by_location_combined_with_price(self):
         """Combine location filtering with the maximum price filter."""
@@ -829,8 +829,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
 
     def test_listing_search_finds_by_title(self):
@@ -850,8 +850,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
 
     def test_listing_search_finds_by_description(self):
@@ -871,8 +871,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
 
     def test_listing_search_is_case_insensitive(self):
@@ -888,8 +888,8 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], matching_listing.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], matching_listing.pk)
 
 
     def test_listing_search_returns_empty_list_when_no_match(self):
@@ -902,7 +902,7 @@ class ListingAPITests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data['results']), 0)
 
 
     def test_listing_list_without_search_returns_all_listings(self):
@@ -922,10 +922,89 @@ class ListingAPITests(APITestCase):
 
         returned_ids = {
             item['id']
-            for item in response.data
+            for item in response.data['results']
         }
 
         self.assertEqual(
             returned_ids,
             {first_listing.pk, second_listing.pk},
+        )
+
+
+    def test_listing_list_uses_default_page_size(self):
+        """Return ten listings per page when page_size is not specified."""
+        for index in range(12):
+            self.create_listing(title=f'Apartment {index}')
+
+        response = self.client.get(reverse('listing-list'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['count'], 12)
+        self.assertEqual(len(response.data['results']), 10)
+        self.assertIsNotNone(response.data['next'])
+        self.assertIsNone(response.data['previous'])
+
+    def test_listing_list_accepts_custom_page_size(self):
+        """Allow clients to select a page size using page_size."""
+        for index in range(12):
+            self.create_listing(title=f'Apartment {index}')
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'page_size': 5},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['count'], 12)
+        self.assertEqual(len(response.data['results']), 5)
+
+    def test_listing_list_limits_maximum_page_size(self):
+        """Limit the requested page size to one hundred listings."""
+        for index in range(105):
+            self.create_listing(title=f'Apartment {index}')
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'page_size': 1000},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['count'], 105)
+        self.assertEqual(len(response.data['results']), 100)
+
+    def test_listing_list_supports_page_navigation(self):
+        """Provide next and previous links when navigating between pages."""
+        for index in range(12):
+            self.create_listing(title=f'Apartment {index}')
+
+        first_page = self.client.get(reverse('listing-list'))
+
+        second_page = self.client.get(
+            reverse('listing-list'),
+            {'page': 2},
+        )
+
+        self.assertEqual(first_page.status_code, status.HTTP_200_OK)
+        self.assertEqual(second_page.status_code, status.HTTP_200_OK)
+
+        self.assertIsNotNone(first_page.data['next'])
+        self.assertIsNone(first_page.data['previous'])
+
+        self.assertIsNone(second_page.data['next'])
+        self.assertIsNotNone(second_page.data['previous'])
+
+        self.assertEqual(len(second_page.data['results']), 2)
+
+    def test_listing_list_returns_404_for_nonexistent_page(self):
+        """Return 404 when the requested page does not exist."""
+        self.create_listing()
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'page': 999},
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_404_NOT_FOUND,
         )

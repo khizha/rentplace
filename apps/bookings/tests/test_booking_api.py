@@ -214,8 +214,8 @@ class BookingAPITests(APITestCase):
         response = self.client.get(self.list_url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], booking.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], booking.pk)
 
     def test_owner_can_list_bookings_for_own_listings(self):
         """Ensure listing owners can see bookings for their listings."""
@@ -227,8 +227,8 @@ class BookingAPITests(APITestCase):
         response = self.client.get(self.list_url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['id'], booking.pk)
+        self.assertEqual(len(response.data['results']), 1)
+        self.assertEqual(response.data['results'][0]['id'], booking.pk)
 
     def test_user_cannot_see_unrelated_bookings_in_list(self):
         """Ensure unrelated users receive an empty booking list."""
@@ -240,7 +240,7 @@ class BookingAPITests(APITestCase):
         response = self.client.get(self.list_url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data['results']), 0)
 
     def test_renter_can_retrieve_own_booking(self):
         """Ensure renters can retrieve details of their own bookings."""
