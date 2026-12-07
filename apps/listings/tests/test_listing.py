@@ -269,12 +269,14 @@ class ListingSerializerTests(TestCase):
             'created_at',
             'updated_at',
             'features',
+            'average_rating',
         }
 
         self.assertEqual(set(data.keys()), expected_fields)
         self.assertEqual(data['title'], listing.title)
         self.assertEqual(data['owner'], str(self.user))
         self.assertEqual(data['street'], str(self.street))
+        self.assertIsNone(data['average_rating'])
 
     def test_detail_serializer_returns_features(self):
         """Ensure detail serializer includes nested listing features."""
@@ -293,15 +295,17 @@ class ListingSerializerTests(TestCase):
             self.assertTrue(field.read_only)
 
     def test_list_serializer_returns_compact_listing_data(self):
-        """Ensure list serializer returns compact listing information."""
+        """Ensure list serializer returns listing information for catalogue."""
+
         listing = self.create_listing()
 
         data = ListingListSerializer(listing).data
 
         self.assertEqual(data['title'], listing.title)
+        self.assertEqual(data['description'], listing.description)
         self.assertEqual(data['location'], str(self.street))
         self.assertEqual(data['property_type'], listing.estate_type)
-        self.assertNotIn('description', data)
+        self.assertIsNone(data['average_rating'])
         self.assertNotIn('owner', data)
 
     def test_status_serializer_updates_listing_status(self):
