@@ -377,7 +377,6 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-
     def test_listing_detail_includes_average_rating(self):
         """Listing detail returns the average rating."""
         listing = self.create_listing()
@@ -456,6 +455,46 @@ class ListingAPITests(APITestCase):
         self.assertIn(matching_listing.pk, returned_ids)
         self.assertNotIn(expensive_listing.pk, returned_ids)
         self.assertEqual(len(returned_ids), 2)
+
+    def test_listing_filter_by_invalid_min_price_returns_400(self):
+        """Return 400 when min_price is not a valid decimal number."""
+        response = self.client.get(
+            reverse('listing-list'),
+            {'min_price': 'abc'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('min_price', response.data)
+
+    def test_listing_filter_by_invalid_max_price_returns_400(self):
+        """Return 400 when max_price is not a valid decimal number."""
+        response = self.client.get(
+            reverse('listing-list'),
+            {'max_price': 'abc'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('max_price', response.data)
+
+    def test_listing_filter_by_invalid_min_rooms_returns_400(self):
+        """Return 400 when min_rooms is not a valid integer."""
+        response = self.client.get(
+            reverse('listing-list'),
+            {'min_rooms': 'x'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('min_rooms', response.data)
+
+    def test_listing_filter_by_invalid_max_rooms_returns_400(self):
+        """Return 400 when max_rooms is not a valid integer."""
+        response = self.client.get(
+            reverse('listing-list'),
+            {'max_rooms': 'x'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('max_rooms', response.data)
 
     def test_listing_filter_by_price_range(self):
         """Return listings within the specified minimum and maximum price."""
