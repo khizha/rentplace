@@ -30,7 +30,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     def validate_email(self, value):  # is called by DRF automatically when the serializer validates the entered email
         value = value.lower()
 
-        if User.objects.filter(email=value).exists():
+        if User.all_objects.filter(email=value).exists(): # look for the email in the soft-deleted ones also
             raise serializers.ValidationError(
                 'A user with this email already exists.'
             )

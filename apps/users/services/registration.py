@@ -22,7 +22,7 @@ def register_user(validated_data):
     except IntegrityError as exc:
         email = validated_data['email'].lower()
 
-        if User.objects.filter(email=email).exists():
+        if User.all_objects.filter(email=email).exists(): # look for the email in the soft-deleted ones also
             raise EmailAlreadyExistsError(
                 'A user with this email already exists.'
             ) from exc
