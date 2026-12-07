@@ -70,6 +70,12 @@ class ListingViewSet(viewsets.ModelViewSet):
             QuerySet: The filtered and ordered listing queryset.
         """
         queryset = super().get_queryset()
+        if self.request.user.is_authenticated:
+            queryset = queryset.filter(
+                Q(is_active=True) | Q(owner=self.request.user)
+            )
+        else:
+            queryset = queryset.filter(is_active=True)
 
         queryset = self.listing_filter.add_filters_to_query(
             queryset,
