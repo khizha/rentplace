@@ -185,10 +185,20 @@ def update_booking_status(
             })
 
     elif status == BookingStatus.CANCELLED:
-        # Only the renter can cancel their booking.
-        if not is_renter:
+        # Only the renter or the listing owner can cancel a booking.
+        if not is_renter and not is_owner:
             raise ValidationError({
-                'user': _('Only the renter can cancel a booking.')
+                'user': _(
+                    'Only the renter or listing owner can cancel a booking.'
+                )
+            })
+
+        # The owner can cancel only confirmed bookings.
+        if is_owner and locked_booking.status != BookingStatus.CONFIRMED:
+            raise ValidationError({
+                'status': _(
+                    'Listing owners can only cancel confirmed bookings.'
+                )
             })
 
         # Only pending or confirmed bookings can be cancelled.

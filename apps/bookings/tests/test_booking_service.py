@@ -438,19 +438,22 @@ class BookingServiceTests(TestCase):
                 status=BookingStatus.CANCELLED,
             )
 
-    def test_owner_cannot_cancel_confirmed_booking(self):
-        """Ensure the listing owner cannot cancel a booking."""
+    def test_owner_can_cancel_confirmed_booking(self):
+        """Ensure the listing owner can cancel a confirmed booking."""
 
         booking = self.create_existing_booking(
             status=BookingStatus.CONFIRMED,
         )
 
-        with self.assertRaises(ValidationError):
-            update_booking_status(
-                booking=booking,
-                user=self.owner,
-                status=BookingStatus.CANCELLED,
-            )
+        updated_booking = update_booking_status(
+            booking=booking,
+            user=self.owner,
+            status=BookingStatus.CANCELLED,
+        )
+
+        self.assertEqual(updated_booking.status, BookingStatus.CANCELLED)
+        self.assertIsNotNone(updated_booking.cancelled_at)
+        self.assertEqual(updated_booking.cancelled_by, self.owner)
 
     def test_unrelated_user_cannot_cancel_booking(self):
         """Ensure an unrelated user cannot cancel a booking."""

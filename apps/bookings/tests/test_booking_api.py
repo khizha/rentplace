@@ -430,10 +430,39 @@ class BookingAPITests(APITestCase):
             response.status_code,
             status.HTTP_400_BAD_REQUEST,
         )
-        self.assertIn('user', response.data)
+        self.assertIn('status', response.data)
 
         booking.refresh_from_db()
         self.assertEqual(booking.status, BookingStatus.PENDING)
+
+    def test_owner_can_cancel_confirmed_booking(self):
+        """Ensure listing owners can cancel confirmed bookings."""
+
+        booking = self.create_booking(
+            status=BookingStatus.CONFIRMED,
+            start_date=self.today + timedelta(days=3),
+            end_date=self.today + timedelta(days=8),
+        )
+
+        self.client.force_authenticate(user=self.owner)
+
+        response = self.client.patch(
+            self.status_url(booking),
+            {'status': BookingStatus.CANCELLED},
+            format='json',
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+            response.data,
+        )
+        self.assertEqual(response.data['status'], BookingStatus.CANCELLED)
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, BookingStatus.CANCELLED)
+        self.assertEqual(booking.cancelled_by, self.owner)
+        self.assertIsNotNone(booking.cancelled_at)
 
     def test_outsider_cannot_update_booking_status(self):
         """Ensure unrelated users cannot update booking status."""
