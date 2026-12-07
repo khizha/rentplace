@@ -143,6 +143,13 @@ def update_booking_status(
 
             locked_booking.rejection_reason = rejection_reason
         else:
+            if locked_booking.start_date < timezone.localdate():
+                raise ValidationError({
+                    'start_date': _(
+                        'A booking cannot be confirmed after the check-in date.'
+                    )
+                })
+
             if rejection_reason.strip():
                 raise ValidationError({
                     'rejection_reason': _(

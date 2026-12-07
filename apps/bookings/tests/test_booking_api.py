@@ -300,6 +300,31 @@ class BookingAPITests(APITestCase):
         booking.refresh_from_db()
         self.assertEqual(booking.status, BookingStatus.CONFIRMED)
 
+    def test_owner_cannot_confirm_booking_after_check_in_date(self):
+        """Ensure owners cannot confirm a booking after the check-in date."""
+
+        booking = self.create_booking(
+            start_date=self.today - timedelta(days=1),
+            end_date=self.today + timedelta(days=2),
+        )
+
+        self.client.force_authenticate(user=self.owner)
+
+        response = self.client.patch(
+            self.status_url(booking),
+            {'status': BookingStatus.CONFIRMED},
+            format='json',
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertIn('start_date', response.data)
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, BookingStatus.PENDING)
+
     def test_owner_can_reject_pending_booking_with_reason(self):
         """Ensure listing owners can reject bookings with a reason."""
 
