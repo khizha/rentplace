@@ -1,4 +1,4 @@
-from django.db.models import Avg, Q
+from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404
 
 from rest_framework import status
@@ -182,3 +182,24 @@ class ListingViewSet(viewsets.ModelViewSet):
 
         serializer = SearchHistorySerializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(
+        detail=False,
+        methods=['get'],
+        url_path='popular-searches',
+    )
+    def popular_searches(self, request):
+        """Return the most popular search queries."""
+
+        queryset = (
+            SearchHistory.objects
+            .values('query')
+            .annotate(search_count=Count('id'))
+            .order_by('-search_count', 'query')
+        )
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            return self.get_paginated_response(page)
+
+        return Response(list(queryset))

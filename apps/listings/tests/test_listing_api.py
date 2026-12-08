@@ -1092,6 +1092,36 @@ class ListingAPITests(APITestCase):
             ['house', 'apartment'],
         )
 
+    def test_popular_searches_are_ordered_by_frequency(self):
+        """Return the most frequent search queries first."""
+        SearchHistory.objects.create(user=self.tenant, query='apartment')
+        SearchHistory.objects.create(user=self.tenant, query='apartment')
+        SearchHistory.objects.create(user=self.other_landlord, query='apartment')
+        SearchHistory.objects.create(user=self.tenant, query='house')
+        SearchHistory.objects.create(user=self.tenant, query='house')
+
+        response = self.client.get(
+            reverse('listing-popular-searches'),
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data['results'],
+            [
+                {'query': 'apartment', 'search_count': 3},
+                {'query': 'house', 'search_count': 2},
+            ],
+        )
+
+    def test_popular_searches_are_available_without_authentication(self):
+        """Allow anonymous users to view popular search queries."""
+        response = self.client.get(
+            reverse('listing-popular-searches'),
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
     def test_listing_list_uses_default_page_size(self):
         """Return ten listings per page when page_size is not specified."""
         for index in range(12):
