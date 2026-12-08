@@ -137,6 +137,9 @@ class ListingListSerializer(serializers.ModelSerializer):
         read_only=True,
         allow_null=True,
     )
+
+    views_count = serializers.IntegerField(read_only=True)
+
     location = serializers.StringRelatedField(source='street')
     property_type = serializers.CharField(source='estate_type', read_only=True)
 
@@ -153,4 +156,5 @@ class ListingListSerializer(serializers.ModelSerializer):
             'is_active',
             'created_at',
             'average_rating',
+            'views_count',
         )

@@ -1293,3 +1293,24 @@ class ListingAPITests(APITestCase):
                 listing_without_review.pk,
             ],
         )
+
+    def test_listing_list_includes_views_count(self):
+        """Include the number of views in the listing catalogue response."""
+        listing = self.create_listing()
+
+        ListingView.objects.create(
+            user=self.tenant,
+            listing=listing,
+        )
+        ListingView.objects.create(
+            user=None,
+            listing=listing,
+        )
+
+        response = self.client.get(reverse('listing-list'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data['results'][0]['views_count'],
+            2,
+        )
