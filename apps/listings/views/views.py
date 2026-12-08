@@ -7,7 +7,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.listings.models import Listing, SearchHistory
+from apps.listings.models import Listing, ListingView, SearchHistory
 from apps.listings.permissions import IsLandlordOrReadOnly
 from apps.listings.serializers.listing import (
     ListingCreateSerializer,
@@ -15,6 +15,7 @@ from apps.listings.serializers.listing import (
     ListingListSerializer,
     ListingUpdateSerializer,
 )
+from apps.listings.serializers.listing_view import ListingViewSerializer
 from apps.listings.constants.filter_and_order_constants import (
     SEARCH,
     MIN_PRICE,
@@ -203,3 +204,40 @@ class ListingViewSet(viewsets.ModelViewSet):
             return self.get_paginated_response(page)
 
         return Response(list(queryset))
+
+    def retrieve(self, request, *args, **kwargs):
+        """Return a listing and record a view, excluding the owner's views."""
+
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        response = Response(serializer.data)
+
+        # the views of all the visitors except the listing owner will be recorded
+        if not request.user.is_authenticated or instance.owner_id != request.user.pk:
+            ListingView.objects.create(
+                user=request.user if request.user.is_authenticated else None,
+                listing=instance,
+            )
+
+        return response
+
+    @action(
+        detail=False,
+        methods=['get'],
+        url_path='view-history',
+        permission_classes=[IsAuthenticated],
+    )
+    def view_history(self, request):
+        """Return the authenticated user's listing view history."""
+
+        queryset = ListingView.objects.filter(
+            user=request.user,
+        ).select_related('listing')
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = ListingViewSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = ListingViewSerializer(queryset, many=True)
+        return Response(serializer.data)

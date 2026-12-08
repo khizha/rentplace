@@ -12,6 +12,8 @@ class ListingView(TimeStampModel):
         verbose_name=_('User'),
         on_delete=models.CASCADE,
         related_name='listing_views',
+        null=True,  # allow to save anonymous views without linking them to the user
+        blank=True,
     )
     listing = models.ForeignKey(
         Listing,
