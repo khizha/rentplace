@@ -136,6 +136,7 @@ class ListingFilter:
             '-price': '-price_per_night',
             'created_at': 'created_at',
             '-created_at': '-created_at',
+            'views': '-views_count',
         }
 
         ordering_field = ordering_fields.get(ordering, '-created_at')

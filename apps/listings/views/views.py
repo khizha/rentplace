@@ -52,6 +52,7 @@ class ListingViewSet(viewsets.ModelViewSet):
                     bookings__review__deleted_at__isnull=True,
                 ),
             ),
+            views_count=Count('views', distinct=True),
         )
         # prefetch_related() fetches related objects in a separate query
         # and joins them in Python. Used to reverse ForeignKey and

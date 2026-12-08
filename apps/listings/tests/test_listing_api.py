@@ -17,6 +17,7 @@ from apps.listings.models import (
     District,
     Land,
     Listing,
+    ListingView,
     SearchHistory,
     Street,
 )
@@ -1218,3 +1219,77 @@ class ListingAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('search', response.data)
+
+    def test_listing_ordering_by_views_descending(self):
+        """Return listings from most viewed to least viewed."""
+        popular_listing = self.create_listing(title='Popular apartment')
+        less_popular_listing = self.create_listing(title='Less popular apartment')
+        unviewed_listing = self.create_listing(title='Unviewed apartment')
+
+        # Add views from authenticated and anonymous visitors.
+        ListingView.objects.create(
+            user=self.tenant,
+            listing=popular_listing,
+        )
+        ListingView.objects.create(
+            user=self.other_landlord,
+            listing=popular_listing,
+        )
+        ListingView.objects.create(
+            user=None,
+            listing=popular_listing,
+        )
+        ListingView.objects.create(
+            user=self.tenant,
+            listing=less_popular_listing,
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'ordering': 'views'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['id'] for item in response.data['results']],
+            [
+                popular_listing.pk,
+                less_popular_listing.pk,
+                unviewed_listing.pk,
+            ],
+        )
+
+
+    def test_listing_ordering_by_views_with_reviews(self):
+        """Count views correctly when listings also have reviews."""
+        listing_with_review = self.create_listing(title='Apartment with review')
+        listing_without_review = self.create_listing(title='Apartment without review')
+
+        self.create_review_for_listing(listing_with_review, 5)
+
+        ListingView.objects.create(
+            user=self.tenant,
+            listing=listing_with_review,
+        )
+        ListingView.objects.create(
+            user=self.other_landlord,
+            listing=listing_with_review,
+        )
+        ListingView.objects.create(
+            user=self.tenant,
+            listing=listing_without_review,
+        )
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'ordering': 'views'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['id'] for item in response.data['results']],
+            [
+                listing_with_review.pk,
+                listing_without_review.pk,
+            ],
+        )
