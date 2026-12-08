@@ -17,6 +17,7 @@ from apps.listings.models import (
     District,
     Land,
     Listing,
+    SearchHistory,
     Street,
 )
 
@@ -967,6 +968,63 @@ class ListingAPITests(APITestCase):
         self.assertEqual(
             returned_ids,
             {first_listing.pk, second_listing.pk},
+        )
+
+    def test_authenticated_search_is_saved_to_history(self):
+        """Save a search query for an authenticated user."""
+        self.create_listing(title='Sunny apartment')
+        self.client.force_authenticate(user=self.tenant)
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'search': 'Sunny'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            SearchHistory.objects.filter(user=self.tenant).count(),
+            1,
+        )
+        self.assertEqual(
+            SearchHistory.objects.get(user=self.tenant).query,
+            'sunny',
+        )
+
+    def test_repeated_searches_create_separate_history_records(self):
+        """Save each repeated search as a separate history record."""
+        self.create_listing(title='Sunny apartment')
+        self.client.force_authenticate(user=self.tenant)
+
+        self.client.get(reverse('listing-list'), {'search': 'Sunny'})
+        self.client.get(reverse('listing-list'), {'search': 'Sunny'})
+
+        self.assertEqual(
+            SearchHistory.objects.filter(user=self.tenant).count(),
+            2,
+        )
+
+    def test_anonymous_search_is_not_saved_to_history(self):
+        """Do not save search queries for anonymous users."""
+        self.create_listing(title='Sunny apartment')
+
+        response = self.client.get(
+            reverse('listing-list'),
+            {'search': 'Sunny'},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(SearchHistory.objects.count(), 0)
+
+    def test_empty_search_is_not_saved_to_history(self):
+        """Do not save empty or whitespace-only search queries."""
+        self.client.force_authenticate(user=self.tenant)
+
+        self.client.get(reverse('listing-list'), {'search': ''})
+        self.client.get(reverse('listing-list'), {'search': '   '})
+
+        self.assertEqual(
+            SearchHistory.objects.filter(user=self.tenant).count(),
+            0,
         )
 
 

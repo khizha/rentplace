@@ -2,7 +2,7 @@ from django.db.models import Avg, Q
 
 from rest_framework import viewsets
 
-from apps.listings.models import Listing
+from apps.listings.models import Listing, SearchHistory
 from apps.listings.permissions import IsLandlordOrReadOnly
 from apps.listings.serializers.listing import (
     ListingCreateSerializer,
@@ -144,3 +144,22 @@ class ListingViewSet(viewsets.ModelViewSet):
             serializer.data,
             status=status.HTTP_200_OK,
         )
+
+    def list(self, request, *args, **kwargs):
+        """Return listings and save the authenticated user's search query."""
+
+        response = super().list(request, *args, **kwargs)
+
+        search_query = request.query_params.get(SEARCH, '').strip().lower()
+
+        if (
+                response.status_code == status.HTTP_200_OK
+                and request.user.is_authenticated
+                and search_query
+        ):
+            SearchHistory.objects.create(
+                user=request.user,
+                query=search_query,
+            )
+
+        return response
