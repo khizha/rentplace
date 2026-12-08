@@ -219,6 +219,88 @@ class ListingAPITests(APITestCase):
         listing.refresh_from_db()
         self.assertEqual(str(listing.price_per_night), '150.00')
 
+    def test_listing_owner_can_deactivate_listing(self):
+        """The listing owner can deactivate their listing."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.landlord)
+
+        response = self.client.patch(
+            reverse('listing-update-status', kwargs={'pk': listing.pk}),
+            {'is_active': False},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        listing.refresh_from_db()
+        self.assertFalse(listing.is_active)
+
+    def test_listing_owner_can_reactivate_listing(self):
+        """The listing owner can reactivate their listing."""
+        listing = self.create_listing()
+        listing.is_active = False
+        listing.save(update_fields=['is_active'])
+
+        self.client.force_authenticate(user=self.landlord)
+
+        response = self.client.patch(
+            reverse('listing-update-status', kwargs={'pk': listing.pk}),
+            {'is_active': True},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        listing.refresh_from_db()
+        self.assertTrue(listing.is_active)
+
+    def test_other_landlord_cannot_change_listing_status(self):
+        """Another landlord cannot change the listing status."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.other_landlord)
+
+        response = self.client.patch(
+            reverse('listing-update-status', kwargs={'pk': listing.pk}),
+            {'is_active': False},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        listing.refresh_from_db()
+        self.assertTrue(listing.is_active)
+
+    def test_tenant_cannot_change_listing_status(self):
+        """A tenant cannot change the listing status."""
+        listing = self.create_listing()
+        self.client.force_authenticate(user=self.tenant)
+
+        response = self.client.patch(
+            reverse('listing-update-status', kwargs={'pk': listing.pk}),
+            {'is_active': False},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        listing.refresh_from_db()
+        self.assertTrue(listing.is_active)
+
+    def test_anonymous_user_cannot_change_listing_status(self):
+        """An anonymous user cannot change the listing status."""
+        listing = self.create_listing()
+
+        response = self.client.patch(
+            reverse('listing-update-status', kwargs={'pk': listing.pk}),
+            {'is_active': False},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        listing.refresh_from_db()
+        self.assertTrue(listing.is_active)
+
     def test_other_landlord_cannot_update_listing(self):
         """Another landlord cannot update someone else's listing."""
         listing = self.create_listing()

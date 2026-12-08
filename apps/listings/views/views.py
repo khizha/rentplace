@@ -14,6 +14,7 @@ from apps.listings.serializers.listing import (
     ListingDetailSerializer,
     ListingListSerializer,
     ListingUpdateSerializer,
+    ListingStatusSerializer,
 )
 from apps.listings.serializers.listing_view import ListingViewSerializer
 from apps.listings.constants.filter_and_order_constants import (
@@ -111,6 +112,33 @@ class ListingViewSet(viewsets.ModelViewSet):
             return ListingUpdateSerializer
 
         return ListingDetailSerializer
+
+    @action(
+        detail=True,
+        methods=['patch'],
+        url_path='status',
+    )
+    def update_status(self, request, pk=None):
+        """Update the availability status of a listing."""
+
+        listing = self.get_object()
+
+        serializer = ListingStatusSerializer(
+            listing,
+            data=request.data,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        response_serializer = ListingDetailSerializer(
+            listing,
+            context=self.get_serializer_context(),
+        )
+
+        return Response(
+            response_serializer.data,
+            status=status.HTTP_200_OK,
+        )
 
     @action(detail=True, methods=['post'], url_path='restore')
     def restore(self, request, pk=None):
