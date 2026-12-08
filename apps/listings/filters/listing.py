@@ -66,6 +66,10 @@ class ListingFilter:
             QuerySet: The filtered listing queryset.
         """
         search = kwargs.pop(SEARCH, '')
+        if len(search) > 255:
+            raise ValidationError({
+                SEARCH: 'Ensure this field has no more than 255 characters.',
+            })
         min_price = kwargs.pop(MIN_PRICE, '')
         max_price = kwargs.pop(MAX_PRICE, '')
         location = kwargs.pop(LOCATION, '')
