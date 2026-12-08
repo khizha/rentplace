@@ -1,6 +1,11 @@
 from django.db.models import Avg, Q
+from django.shortcuts import get_object_or_404
 
+from rest_framework import status
 from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from apps.listings.models import Listing, SearchHistory
 from apps.listings.permissions import IsLandlordOrReadOnly
@@ -21,12 +26,7 @@ from apps.listings.constants.filter_and_order_constants import (
     ORDERING,
 )
 from apps.listings.filters.listing import ListingFilter
-
-from django.shortcuts import get_object_or_404
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework import status
-
+from apps.listings.serializers.search_history import SearchHistorySerializer
 
 class ListingViewSet(viewsets.ModelViewSet):
     """
@@ -163,3 +163,22 @@ class ListingViewSet(viewsets.ModelViewSet):
             )
 
         return response
+
+    @action(
+        detail=False,
+        methods=['get'],
+        url_path='search-history',
+        permission_classes=[IsAuthenticated],
+    )
+    def search_history(self, request):
+        """Return the authenticated user's search history."""
+
+        queryset = SearchHistory.objects.filter(user=request.user)
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = SearchHistorySerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = SearchHistorySerializer(queryset, many=True)
+        return Response(serializer.data)

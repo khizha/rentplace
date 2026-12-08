@@ -1027,6 +1027,70 @@ class ListingAPITests(APITestCase):
             0,
         )
 
+    def test_anonymous_user_cannot_access_search_history(self):
+        """Require authentication to access search history."""
+        response = self.client.get(
+            reverse('listing-search-history'),
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+    def test_user_can_only_access_own_search_history(self):
+        """Return only the authenticated user's search history."""
+        SearchHistory.objects.create(
+            user=self.tenant,
+            query='apartment',
+        )
+        SearchHistory.objects.create(
+            user=self.other_landlord,
+            query='house',
+        )
+
+        self.client.force_authenticate(user=self.tenant)
+
+        response = self.client.get(
+            reverse('listing-search-history'),
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(
+            response.data['results'][0]['query'],
+            'apartment',
+        )
+
+    def test_search_history_is_ordered_newest_first(self):
+        """Return search history from newest to oldest."""
+        older_record = SearchHistory.objects.create(
+            user=self.tenant,
+            query='apartment',
+        )
+        newer_record = SearchHistory.objects.create(
+            user=self.tenant,
+            query='house',
+        )
+
+        SearchHistory.objects.filter(pk=older_record.pk).update(
+            created_at=timezone.now() - timedelta(minutes=5),
+        )
+        SearchHistory.objects.filter(pk=newer_record.pk).update(
+            created_at=timezone.now(),
+        )
+
+        self.client.force_authenticate(user=self.tenant)
+
+        response = self.client.get(
+            reverse('listing-search-history'),
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [item['query'] for item in response.data['results']],
+            ['house', 'apartment'],
+        )
 
     def test_listing_list_uses_default_page_size(self):
         """Return ten listings per page when page_size is not specified."""
