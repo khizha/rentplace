@@ -1002,4 +1002,4 @@ class Command(BaseCommand):
 
 
 if __name__ == '__main__':
-    Command().run_from_argv([__file__, *sys.argv[1:]])
+    Command().run_from_argv([sys.argv[0], 'seed_db', *sys.argv[1:]])
