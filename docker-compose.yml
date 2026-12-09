@@ -36,7 +36,7 @@ services:
       SECRET_KEY: "${SECRET_KEY}"
       DEBUG: "${DEBUG}"
       ALLOWED_HOSTS: "${ALLOWED_HOSTS}"
-    Вщс  DB_ENGINE: mysql
+      DB_ENGINE: mysql
       DB_NAME: "${DB_NAME}"
       DB_USER: "${DB_USER}"
       DB_PASSWORD: "${DB_PASSWORD}"
