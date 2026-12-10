@@ -78,7 +78,7 @@ REST_FRAMEWORK = {
 
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=45),
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=3),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=10),
     'ROTATE_REFRESH_TOKENS': True, # when access token is updated, a new refresh token is issued as well
     'BLACKLIST_AFTER_ROTATION': True, # the old refresh token is blacklisted after a new one is issued
