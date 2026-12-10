@@ -13,12 +13,12 @@ from apps.listings.constants.filter_and_order_constants import (
     MIN_ROOMS,
     MAX_ROOMS,
     ESTATE_TYPE,
-    ORDERING,
+    FEATURE_FILTERS,
 )
 
 
 class ListingFilter:
-    """Apply search, price, and location filters to the listing queryset."""
+    """Apply search, price, location, and features filters."""
 
     @staticmethod
     def _validate_price(value, field_name):
@@ -54,22 +54,36 @@ class ListingFilter:
 
         return rooms
 
+    @staticmethod
+    def _validate_boolean(value, field_name):
+        """Validate and convert a boolean filter value."""
+        if isinstance(value, bool):
+            return value
+
+        normalized_value = str(value).strip().lower()
+
+        if normalized_value in ('true', '1'):
+            return True
+
+        if normalized_value in ('false', '0'):
+            return False
+
+        raise ValidationError({
+            field_name: 'Enter a valid boolean value: true or false.',
+        })
+
     def add_filters_to_query(self, instance, **kwargs):
         """
-        Apply search, price, and location filters to listings.
-
-        Args:
-            instance: The original listing queryset.
-            **kwargs: Search, price, and location filter parameters.
-
-        Returns:
-            QuerySet: The filtered listing queryset.
+        Apply search, price, location, rooms, estate type,
+        and features filters to listings.
         """
         search = kwargs.pop(SEARCH, '')
+
         if len(search) > 255:
             raise ValidationError({
                 SEARCH: 'Ensure this field has no more than 255 characters.',
             })
+
         min_price = kwargs.pop(MIN_PRICE, '')
         max_price = kwargs.pop(MAX_PRICE, '')
         location = kwargs.pop(LOCATION, '')
@@ -126,6 +140,21 @@ class ListingFilter:
             instance = instance.filter(
                 estate_type=estate_type,
             )
+
+        for field_name in FEATURE_FILTERS:
+            value = kwargs.pop(field_name, '')
+
+            if value not in (None, ''):
+                boolean_value = self._validate_boolean(
+                    value,
+                    field_name,
+                )
+
+                instance = instance.filter(
+                    **{
+                        f'features__{field_name}': boolean_value,
+                    }
+                )
 
         return instance
 

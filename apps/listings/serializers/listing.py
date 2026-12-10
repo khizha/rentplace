@@ -3,6 +3,14 @@ from rest_framework import serializers
 from apps.listings.models import Features, Listing
 from apps.listings.serializers.features import FeaturesSerializer
 
+def get_listing_location(listing):
+    street = listing.street
+    district = street.district
+    city = district.city
+    land = city.land
+
+    return f'{street.name}, {district.name}, {city.name}, {land.name}'
+
 
 class ListingCreateSerializer(serializers.ModelSerializer):
     """Validates data for creating a listing."""
@@ -92,7 +100,12 @@ class ListingDetailSerializer(serializers.ModelSerializer):
         read_only=True,
         allow_null=True,
     )
-    street = serializers.StringRelatedField()
+    #street = serializers.StringRelatedField()
+    street = serializers.SerializerMethodField()
+
+    def get_street(self, obj):
+        return get_listing_location(obj)
+
     owner = serializers.StringRelatedField()
     features = FeaturesSerializer(read_only=True, allow_null=True)
 
@@ -140,8 +153,20 @@ class ListingListSerializer(serializers.ModelSerializer):
 
     views_count = serializers.IntegerField(read_only=True)
 
-    location = serializers.StringRelatedField(source='street')
-    property_type = serializers.CharField(source='estate_type', read_only=True)
+    location = serializers.SerializerMethodField()
+
+    property_type = serializers.CharField(
+        source='estate_type',
+        read_only=True,
+    )
+
+    features = FeaturesSerializer(
+        read_only=True,
+        allow_null=True,
+    )
+
+    def get_location(self, obj):
+        return get_listing_location(obj)
 
     class Meta:
         model = Listing
@@ -157,4 +182,5 @@ class ListingListSerializer(serializers.ModelSerializer):
             'created_at',
             'average_rating',
             'views_count',
+            'features',
         )

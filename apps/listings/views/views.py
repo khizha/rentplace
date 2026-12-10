@@ -26,6 +26,7 @@ from apps.listings.constants.filter_and_order_constants import (
     MAX_ROOMS,
     ESTATE_TYPE,
     ORDERING,
+    FEATURE_FILTERS,
 )
 from apps.listings.filters.listing import ListingFilter
 from apps.listings.serializers.search_history import SearchHistorySerializer
@@ -45,6 +46,8 @@ class ListingViewSet(viewsets.ModelViewSet):
             'street',
             'street__district',
             'street__district__city',
+            'street__district__city__land',
+            'features',
         )
         .annotate(
             average_rating=Avg(
@@ -73,6 +76,7 @@ class ListingViewSet(viewsets.ModelViewSet):
             QuerySet: The filtered and ordered listing queryset.
         """
         queryset = super().get_queryset()
+
         if self.request.user.is_authenticated:
             queryset = queryset.filter(
                 Q(is_active=True) | Q(owner=self.request.user)
@@ -80,17 +84,24 @@ class ListingViewSet(viewsets.ModelViewSet):
         else:
             queryset = queryset.filter(is_active=True)
 
+        filter_params = {
+            SEARCH: self.request.query_params.get(SEARCH, ''),
+            MIN_PRICE: self.request.query_params.get(MIN_PRICE, ''),
+            MAX_PRICE: self.request.query_params.get(MAX_PRICE, ''),
+            LOCATION: self.request.query_params.get(LOCATION, ''),
+            MIN_ROOMS: self.request.query_params.get(MIN_ROOMS, ''),
+            MAX_ROOMS: self.request.query_params.get(MAX_ROOMS, ''),
+            ESTATE_TYPE: self.request.query_params.get(ESTATE_TYPE, ''),
+        }
+
+        filter_params.update({
+            feature: self.request.query_params.get(feature, '')
+            for feature in FEATURE_FILTERS
+        })
+
         queryset = self.listing_filter.add_filters_to_query(
             queryset,
-            **{
-                SEARCH: self.request.query_params.get(SEARCH, ''),
-                MIN_PRICE: self.request.query_params.get(MIN_PRICE, ''),
-                MAX_PRICE: self.request.query_params.get(MAX_PRICE, ''),
-                LOCATION: self.request.query_params.get(LOCATION, ''),
-                MIN_ROOMS: self.request.query_params.get(MIN_ROOMS, ''),
-                MAX_ROOMS: self.request.query_params.get(MAX_ROOMS, ''),
-                ESTATE_TYPE: self.request.query_params.get(ESTATE_TYPE, ''),
-            },
+            **filter_params,
         )
 
         return self.listing_filter.add_sorting_to_query(

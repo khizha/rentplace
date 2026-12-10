@@ -8,3 +8,15 @@ MIN_ROOMS = 'min_rooms'
 MAX_ROOMS = 'max_rooms'
 ESTATE_TYPE = 'estate_type'
 ORDERING = 'ordering'
+
+FEATURE_FILTERS = (
+    'pets_allowed',
+    'smoking_allowed',
+    'self_check_in',
+    'wifi',
+    'kitchen',
+    'washing_machine',
+    'free_parking',
+    'balcony',
+    'elevator',
+)
