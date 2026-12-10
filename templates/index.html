@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RentPlace</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: #f5f7fa;
+            color: #263445;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        main {
+            max-width: 760px;
+            width: 100%;
+            text-align: center;
+            background: white;
+            padding: 64px 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+        }
+
+        h1 {
+            font-size: 44px;
+            margin: 0 0 20px;
+            color: #243b53;
+        }
+
+        p {
+            font-size: 18px;
+            line-height: 1.7;
+            color: #627386;
+            margin: 0;
+        }
+
+       footer {
+            margin-top: 48px;
+            text-align: center;
+       }
+
+        .copyright {
+            font-size: 13px;
+            color: #9aa6b2;
+        }
+
+        .documentation {
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .documentation a {
+            color: #8293a5;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .documentation a:hover {
+            color: #243b53;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                padding: 48px 24px;
+            }
+
+            h1 {
+                font-size: 34px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Welcome to RentPlace</h1>
+
+        <p>
+            RentPlace is a platform designed to make finding and renting
+            properties easier. Discover available listings, read rewiews,
+            and manage your bookings here.
+        </p>
+
+        <footer>
+             <p class="copyright">© 2026 RentPlace</p>
+
+            <!-- Swagger documentation link — enable when Swagger is ready -->
+            <!-- <p class="documentation"><a href="/api/docs/">API Documentation</a></p> -->
+         </footer>
+    </main>
+</body>
+</html>
