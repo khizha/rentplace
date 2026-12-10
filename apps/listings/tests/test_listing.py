@@ -275,7 +275,10 @@ class ListingSerializerTests(TestCase):
         self.assertEqual(set(data.keys()), expected_fields)
         self.assertEqual(data['title'], listing.title)
         self.assertEqual(data['owner'], str(self.user))
-        self.assertEqual(data['street'], str(self.street))
+        self.assertEqual(
+            data['street'],
+            f'{self.street}, {self.land}',
+        )
         self.assertIsNone(data['average_rating'])
 
     def test_detail_serializer_returns_features(self):
@@ -303,7 +306,10 @@ class ListingSerializerTests(TestCase):
 
         self.assertEqual(data['title'], listing.title)
         self.assertEqual(data['description'], listing.description)
-        self.assertEqual(data['location'], str(self.street))
+        self.assertEqual(
+            data['location'],
+            f'{self.street}, {self.land}',
+        )
         self.assertEqual(data['property_type'], listing.estate_type)
         self.assertIsNone(data['average_rating'])
         self.assertNotIn('owner', data)
