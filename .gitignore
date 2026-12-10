@@ -408,3 +408,6 @@ $RECYCLE.BIN/
 
 # Docker image archives used for deployment to AWS
 *.tar
+
+# Generated OpenAPI schema
+schema.yml

@@ -23,7 +23,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_roles(self, obj):
+    def get_roles(self, obj) -> list[str]:
         """Return the names of the user's roles."""
         return list(
             obj.groups.order_by('name').values_list('name', flat=True)

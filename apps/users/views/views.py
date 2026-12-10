@@ -10,12 +10,18 @@ from apps.users.serializers.login import LoginSerializer
 from apps.users.serializers.profile import UserProfileSerializer
 from apps.users.serializers.registration import UserRegistrationSerializer
 
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 
 class RegisterView(APIView):
     """Handle new user registration."""
 
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        request=UserRegistrationSerializer,
+        responses={201: UserProfileSerializer},
+    )
     def post(self, request):
         """Validate registration data and create a new user."""
         serializer = UserRegistrationSerializer(data=request.data)
@@ -33,6 +39,18 @@ class LoginView(APIView):
 
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        request=LoginSerializer,
+        responses={
+            200: inline_serializer(
+                name='LoginResponse',
+                fields={
+                    'refresh': serializers.CharField(),
+                    'access': serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request):
         """Validate user credentials and return access and refresh tokens."""
         serializer = LoginSerializer(
@@ -55,6 +73,9 @@ class UserProfileView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        responses={200: UserProfileSerializer},
+    )
     def get(self, request):
         """Return the profile data of the currently authenticated user."""
         serializer = UserProfileSerializer(request.user)
@@ -67,6 +88,23 @@ class LogoutView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request=inline_serializer(
+            name='LogoutRequest',
+            fields={
+                'refresh': serializers.CharField(),
+            },
+        ),
+        responses={
+            205: None,
+            400: inline_serializer(
+                name='LogoutError',
+                fields={
+                    'detail': serializers.CharField(),
+                },
+            ),
+        },
+    )
     def post(self, request):
         """Blacklist the refresh token belonging to the authenticated user."""
 

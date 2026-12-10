@@ -103,7 +103,7 @@ class ListingDetailSerializer(serializers.ModelSerializer):
     #street = serializers.StringRelatedField()
     street = serializers.SerializerMethodField()
 
-    def get_street(self, obj):
+    def get_street(self, obj) -> str:
         return get_listing_location(obj)
 
     owner = serializers.StringRelatedField()
@@ -165,7 +165,7 @@ class ListingListSerializer(serializers.ModelSerializer):
         allow_null=True,
     )
 
-    def get_location(self, obj):
+    def get_location(self, obj) -> str:
         return get_listing_location(obj)
 
     class Meta:
