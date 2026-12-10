@@ -404,5 +404,7 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
-
 # End of https://www.toptal.com/developers/gitignore/api/django,python,pycharm,windows
+
+# Docker image archives used for deployment to AWS
+*.tar
